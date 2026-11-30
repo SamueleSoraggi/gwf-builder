@@ -97,9 +97,9 @@ merge pipeline with 94 jobs.
 
 ```bash
 conda install conda-build anaconda-client
-conda build conda-recipe -c gwforg -c conda-forge
+conda-build conda-recipe -c gwforg -c conda-forge
 anaconda login
-anaconda upload --user samuele.soraggi $(conda build conda-recipe -c gwforg -c conda-forge --output)
+anaconda upload --user samuele.soraggi $(conda-build conda-recipe -c gwforg -c conda-forge --output)
 ```
 
 Users also need the `gwforg` channel, because gwf is published there.

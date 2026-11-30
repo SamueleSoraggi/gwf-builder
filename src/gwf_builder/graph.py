@@ -172,7 +172,8 @@ def to_dot(targets, collapse=True, title=None):
         s = stats[group_of(name)]
         text = f"{name}\n{count} jobs" if count > 1 else name
         if collapse and s["usage"]:
-            text += f"\n~{human_time(s['usage']['elapsed']['median'])} per job"
+            t = human_time(s['usage']['elapsed']['median'])
+            text += f"\n{t if t == '<1s' else '~' + t} per job"
         dot.node(name, text, fillcolor=heat_color(s["heat"]))
     for a, b in sorted(edges):
         dot.edge(a, b)

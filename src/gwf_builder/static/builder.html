@@ -220,7 +220,7 @@ function draw() {
     const params = Object.keys(b.params);
     const body = b.template ? 'template ' + b.template : (b.command.split('\n').filter(l => l.trim()).pop() || '(no command)');
     el.innerHTML = `<div class="name"><span>${esc(b.name)}</span>${n ? `<span class="jobs">${n} job${n > 1 ? 's' : ''}</span>` : ''}</div>
-      <span class="meta">${params.length ? 'over ' + esc(params.join(' × ')) : 'single job'}${st?.usage ? ' · ~' + human(st.usage.elapsed.median) + '/job' : ''}${b.environment ? ' · ' + esc(b.environment.split(/\s/)[0]) : ''}</span>
+      <span class="meta">${params.length ? 'over ' + esc(params.join(' × ')) : 'single job'}${st?.usage ? ' · ' + (st.usage.elapsed.median < 1 ? '' : '~') + human(st.usage.elapsed.median) + '/job' : ''}${b.environment ? ' · ' + esc(b.environment.split(/\s/)[0]) : ''}</span>
       <code>${esc(body)}</code>`;
     drag(el, b);
     el.addEventListener('keydown', e => { if (e.key === 'Enter') select(b); });
