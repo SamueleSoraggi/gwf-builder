@@ -76,7 +76,7 @@ when one of its inputs is one of that block's outputs.
 **Job options** are `name = value` gwf options such as `cores`, `memory`, `walltime` and `account`. Numbers
 become integers.
 
-A block's **Environment** field (`conda:ENV`, `pixi:ENV[@DIR]` or `apptainer:IMAGE [flags]`) runs its jobs
+A block's **Environment** field (`conda:ENV`, `pixi:ENV[@DIR]`, `apptainer:IMAGE [flags]` or `singularity:IMAGE [flags]`) runs its jobs
 through the matching gwf executor.
 
 Every field in the editor has a **?** button that explains it with examples.

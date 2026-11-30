@@ -101,7 +101,7 @@ def _measured(command, container=False):
 
 
 def _executor(text):
-    """'conda:ENV' | 'pixi:' / 'pixi:ENV' / 'pixi:ENV@PROJECT_DIR' | 'apptainer:IMAGE.sif [flags]'."""
+    """'conda:ENV' | 'pixi:' / 'pixi:ENV' / 'pixi:ENV@PROJECT_DIR' | 'apptainer:IMAGE.sif [flags]' | 'singularity:IMAGE.sif [flags]'."""
     kind, _, value = text.partition(":")
     kind, value = kind.strip().lower(), value.strip()
     if kind == "conda":
@@ -113,11 +113,11 @@ def _executor(text):
         # gwf wants an absolute project path; relative ones are relative to this file
         project = str((Path(__file__).parent / project.strip()).resolve()) if project.strip() else None
         return Pixi(project=project, env=env.strip() or "default")
-    if kind == "apptainer":
-        from gwf.executors import Apptainer
+    if kind in ("apptainer", "singularity"):
+        from gwf.executors import Apptainer, Singularity
         image, *flags = shlex.split(value)
-        return Apptainer(image, flags=flags)
-    raise ValueError(f"unknown environment {text!r}: use conda:, pixi: or apptainer:")
+        return (Apptainer if kind == "apptainer" else Singularity)(image, flags=flags)
+    raise ValueError(f"unknown environment {text!r}: use conda:, pixi:, apptainer: or singularity:")
 
 
 def _option(value):
@@ -140,7 +140,7 @@ for block in SPEC["blocks"]:
         options = {k: _option(v) for k, v in block["options"].items()}
         name = f"{block['name']}_{i}" if names else block["name"]
         executor = _executor(block["environment"]) if block["environment"] else None
-        container = block["environment"].strip().lower().startswith("apptainer:")
+        container = block["environment"].strip().lower().startswith(("apptainer:", "singularity:"))
         if block["template"]:
             file, func = block["template"].rsplit(":", 1)
             # an empty argument is left out so the function's default applies
@@ -183,8 +183,8 @@ def normalize(spec):
         if b["template"] and b["template"].rsplit(":", 1)[0] not in spec["templates"]:
             raise ValueError(f"block {b['name']!r} uses {b['template']!r}, but that file is not selected as a template file")
         env = b["environment"].strip()
-        if env and not re.match(r"(conda:\s*\S|pixi:|apptainer:\s*\S)", env, re.I):
-            raise ValueError(f"block {b['name']!r}: environment {env!r} must be conda:ENV, pixi:[ENV][@PROJECT] or apptainer:IMAGE")
+        if env and not re.match(r"(conda:\s*\S|pixi:|(apptainer|singularity):\s*\S)", env, re.I):
+            raise ValueError(f"block {b['name']!r}: environment {env!r} must be conda:ENV, pixi:[ENV][@PROJECT], apptainer:IMAGE or singularity:IMAGE")
     for f in spec["templates"]:
         if not f.endswith(".py") or Path(f).is_absolute() or ".." in Path(f).parts:
             raise ValueError(f"template file {f!r} must be a .py file inside the workflow folder")

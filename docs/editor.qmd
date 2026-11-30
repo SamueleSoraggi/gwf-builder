@@ -69,7 +69,7 @@ Only `{name}` with a known name is replaced. Shell `${HOME}`, `$1` and `awk '{pr
 
 ## Software environments
 
-The **Environment** field of a block makes gwf run its jobs through one of gwf's executors. The environment must already exist; gwf does not create it.
+The **Environment** field of a block makes gwf run its jobs through one of gwf's executors. Use `apptainer:` or `singularity:` depending on which command your cluster provides; many clusters have both. The environment must already exist; gwf does not create it.
 
 | Environment | gwf executor | Runs the jobs |
 | --- | --- | --- |
@@ -79,15 +79,16 @@ The **Environment** field of a block makes gwf run its jobs through one of gwf's
 | `pixi:default@../tools` | `Pixi(project="/abs/path/tools")` | in a pixi project in another folder (relative to the workflow folder) |
 | `apptainer:images/bwa.sif` | `Apptainer(image="images/bwa.sif")` | inside an Apptainer image |
 | `apptainer:bwa.sif --bind /data` | `Apptainer(image="bwa.sif", flags=["--bind", "/data"])` | with extra `apptainer exec` flags |
+| `singularity:images/bwa.sif` | `Singularity(image="images/bwa.sif")` | inside an image with `singularity exec` (flags work the same way) |
 
-The block shows its environment on the canvas, and the field turns red if it doesn't start with `conda:`, `pixi:` or `apptainer:`.
+The block shows its environment on the canvas, and the field turns red if it doesn't start with `conda:`, `pixi:`, `apptainer:` or `singularity:`.
 It works for both shell and [template](templates.qmd) blocks; for a template it replaces the template's own executor.
 
 ![The `annotate` block of the branching example runs in an Apptainer image. `fastqc` uses `conda:qc-tools`.](images/editor-environment.png)
 
 ::: {.callout-note}
 Run time and memory ([Resource usage](resources.qmd)) are measured with the host's Python for conda and pixi blocks.
-Inside an Apptainer image the host's Python may not work, so the image's own `python3` is used. If the image has no `python3`, the command runs unmeasured.
+Inside an Apptainer or Singularity image the host's Python may not work, so the image's own `python3` is used. If the image has no `python3`, the command runs unmeasured.
 :::
 
 ## The workflow file

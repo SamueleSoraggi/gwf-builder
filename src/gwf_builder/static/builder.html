@@ -147,9 +147,10 @@ walltime = 12:00:00</pre>`,
 <li><code>pixi:default@../tools</code> a pixi project in another folder</li>
 <li><code>apptainer:images/bwa.sif</code> an Apptainer image</li>
 <li><code>apptainer:bwa.sif --bind /data</code> with extra <code>apptainer exec</code> flags</li>
+<li><code>singularity:images/bwa.sif</code> the same with Singularity, for clusters that have <code>singularity</code> instead of <code>apptainer</code></li>
 </ul>
 <p>A pixi project path is relative to the workflow folder. For conda, <code>conda</code> must be on the <code>PATH</code> of the jobs or set in <code>CONDA_EXE</code>.</p>
-<p>Inside an Apptainer image, run time and memory are only measured when the image has <code>python3</code>. Without it the command still runs, just unmeasured.</p>`,
+<p>Inside an Apptainer/Singularity image, run time and memory are only measured when the image has <code>python3</code>. Without it the command still runs, just unmeasured.</p>`,
   command: `<p>The bash script run by each job. Placeholders:</p>
 <p><code>{param}</code> block parameters · <code>{global}</code> globals · <code>{inputs}</code>/<code>{outputs}</code> all of this job's files, separated by spaces.</p>
 <pre>mkdir -p bam
@@ -313,7 +314,7 @@ function blockPanel(p, b) {
       ${field('Inputs (one file per line)', 'inputs', b.inputs.join('\n'), 'inputs')}
       ${field('Outputs (one file per line)', 'outputs', b.outputs.join('\n'), 'outputs')}`}
     ${field('Job options (name = value)', 'options', kvText(b.options), 'options')}
-    ${label('Environment', 'environment')}<input type="text" id="environment" value="${esc(b.environment || '')}" placeholder="conda:ENV · pixi:ENV · apptainer:IMAGE.sif" spellcheck="false">
+    ${label('Environment', 'environment')}<input type="text" id="environment" value="${esc(b.environment || '')}" placeholder="conda:ENV · pixi:ENV · apptainer:IMAGE.sif · singularity:IMAGE.sif" spellcheck="false">
     ${b.template ? '' : field('Command', 'command', b.command, 'command', 'cmd')}
     ${usagePanel(b)}
     <div class="row"><button id="del">Delete block</button><button id="done">Close</button></div>`;
@@ -323,7 +324,7 @@ function blockPanel(p, b) {
   const env = $('#environment');
   env.oninput = () => {
     const v = env.value.trim();
-    const ok = !v || /^(conda:\s*\S|pixi:|apptainer:\s*\S)/i.test(v);  // same rule as spec.normalize()
+    const ok = !v || /^(conda:\s*\S|pixi:|(apptainer|singularity):\s*\S)/i.test(v);  // same rule as spec.normalize()
     env.classList.toggle('bad', !ok);
     if (ok) { b.environment = v; changed(); }
   };

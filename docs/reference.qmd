@@ -29,7 +29,7 @@ usage: gwf-builder [-h] [--version] {edit,view,pdf} ...
 | Command | `{param}` `{global}` `{inputs}` `{outputs}` | `samtools merge {outputs} {inputs}` |
 | Template arguments | placeholders, then Python literal or string; a list global gives a list | `threads = 8` |
 | Job options | `name = value`, whole numbers become int | `memory = 16g` |
-| Environment | `conda:ENV` · `pixi:` · `pixi:ENV` · `pixi:ENV@DIR` · `apptainer:IMAGE [flags]` | `apptainer:vep.sif --bind /data` |
+| Environment | `conda:ENV` · `pixi:` · `pixi:ENV` · `pixi:ENV@DIR` · `apptainer:IMAGE [flags]` · `singularity:IMAGE [flags]` | `apptainer:vep.sif --bind /data` |
 
 ## The `SPEC` dict
 
@@ -50,7 +50,7 @@ SPEC = {
          'command': '',                      # shell blocks
          'template': 'templates.py:bwa_map', # '' for a shell block
          'args': {'ref': '{ref}', 'bam': 'bam/{sample}.bam'},
-         'environment': 'conda:bioinfo'},  # or pixi:ENV[@DIR], apptainer:IMAGE [flags], ''
+         'environment': 'conda:bioinfo'},  # or pixi:ENV[@DIR], apptainer:/singularity:IMAGE [flags], ''
     ],
 }
 ```

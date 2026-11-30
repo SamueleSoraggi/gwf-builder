@@ -114,11 +114,13 @@ def test_environments_set_gwf_executors(tmp_path):
         {"name": "c", "environment": "conda:bio", "command": "x"},
         {"name": "p", "environment": "pixi:gpu@tools", "command": "x"},
         {"name": "a", "environment": "apptainer:img.sif --bind /data", "command": "echo '(a) {b}'"},
+        {"name": "s", "environment": "singularity:img.sif", "command": "x"},
         {"name": "n", "command": "x"}]})
     t = runpy.run_path(str(wf))["gwf"].targets
     assert type(t["c"].executor).__name__ == "Conda" and t["c"].executor.env == "bio"
     assert t["p"].executor.env == "gpu" and t["p"].executor.project == str((tmp_path / "tools").resolve())
     assert t["a"].executor.image == "img.sif" and list(t["a"].executor.flags) == ["--bind", "/data"]
+    assert type(t["s"].executor).__name__ == "Singularity" and "command -v python3" in t["s"].spec
     assert type(t["n"].executor).__name__ == "Bash"
     assert "command -v python3" in t["a"].spec and "command -v python3" not in t["n"].spec
 
