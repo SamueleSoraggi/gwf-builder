@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gwf-builder"
 dynamic = ["version"]
-description = "Build gwf workflows from movable, parameterized blocks in the browser; render them as PDF or a live view."
+description = "Build gwf workflows from movable, parameterized targets in the browser; render them as PDF or a live view."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"

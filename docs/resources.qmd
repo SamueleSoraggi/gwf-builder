@@ -12,19 +12,19 @@ GWF-BUILDER-USAGE {"exit": 0, "elapsed": 3.05, "cpu": 3.03, "maxrss_kb": 316080}
 The wrapper uses the same Python that gwf uses to run jobs, so it works with every backend (local, Slurm, …).
 Turn it off under **Workflow settings → Resource usage** if you want plain commands in `workflow.py`.
 
-## Recalibrating a block
+## Recalibrating a target
 
-When jobs of a block have finished successfully, the block panel gets a **Measured usage (n/N jobs)** button:
+When jobs of a target have finished successfully, the target panel gets a **Measured usage (n/N jobs)** button:
 
 ![](images/editor-usage.png)
 
 | Row | Requested | Used (max) | Suggested |
 | --- | --- | --- | --- |
-| cores | the block's `cores` | CPU time / wall time of the busiest job | rounded up |
-| memory | the block's `memory` | peak memory of the hungriest job | +25% |
-| walltime | the block's `walltime` | the longest job | +50%, at least 5 minutes |
+| cores | the target's `cores` | CPU time / wall time of the busiest job | rounded up |
+| memory | the target's `memory` | peak memory of the hungriest job | +25% |
+| walltime | the target's `walltime` | the longest job | +50%, at least 5 minutes |
 
-**Apply suggested resources to this block** writes the suggestions into the block's job options. Save, and the next run uses them.
+**Apply suggested resources to this target** writes the suggestions into the target's job options. Save, and the next run uses them.
 
 The editor re-reads the logs whenever its browser tab gets focus, so new results appear as jobs finish.
 Only jobs that finished successfully (exit code 0) are used.
@@ -35,7 +35,7 @@ Memory is the peak of the largest *single* process. Pipelines such as `bwa | sam
 
 ## Bottleneck colours
 
-With measurements, each block's colour shows its total measured run time (jobs × mean run time). Blocks not yet measured are estimated from the median run time of all measured jobs.
-The colours point at the blocks worth optimizing: a slow single job turns redder than a parallel block of quick jobs.
+With measurements, each target's colour shows its total measured run time (jobs × mean run time). Targets not yet measured are estimated from the median run time of all measured jobs.
+The colours point at the targets worth optimizing: a slow single job turns redder than a parallel target of quick jobs.
 
 ![Six fast `simulate` and `gc_content` jobs stay white; the slow `summarize` job is red.](images/viewer-local-run.png)

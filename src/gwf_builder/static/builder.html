@@ -68,7 +68,7 @@ table.usage th { color: var(--muted); font-weight: 600; }
 <body>
 <header>
   <b>gwf-builder</b>
-  <button id="add">+ Block</button>
+  <button id="add">+ Target</button>
   <button id="wf">Workflow settings</button>
   <button id="save" class="primary" title="Ctrl/Cmd+S">Save</button>
   <span class="legend" id="legend" title="">less work <i></i> more work</span>
@@ -81,7 +81,7 @@ table.usage th { color: var(--muted); font-weight: 600; }
 </main>
 <script>
 const HELP = {
-  globals: `<p>Values shared by every block, one <code>name = value</code> per line. Use them anywhere as <code>{name}</code>.</p>
+  globals: `<p>Values shared by every target, one <code>name = value</code> per line. Use them anywhere as <code>{name}</code>.</p>
 <pre>ref     = ref/genome.fa
 samples = file:samples.txt
 chroms  = range:1-22</pre>
@@ -90,12 +90,12 @@ chroms  = range:1-22</pre>
 • In inputs and outputs, <code>bam/{samples}.bam</code> <b>gathers</b>: the line becomes one file per sample. Use this for merge steps.<br>
 • In a command, <code>{samples}</code> becomes the values separated by spaces.</p>
 <p>A list value is split on commas, so a single value must not contain a comma.</p>`,
-  defaults: `<p>gwf options for every job unless a block overrides them. Which names are valid depends on your gwf backend (e.g. Slurm). Whole numbers are passed as integers.</p>
+  defaults: `<p>gwf options for every job unless a target overrides them. Which names are valid depends on your gwf backend (e.g. Slurm). Whole numbers are passed as integers.</p>
 <pre>cores    = 1
 memory   = 8g
 walltime = 04:00:00
 account  = myproject</pre>`,
-  templates: `<p>Python files in the workflow folder that contain <b>gwf templates</b>: functions that return a <code>gwf.AnonymousTarget</code>. Tick a file to make its functions available as block types. Function names starting with <code>_</code> are hidden.</p>
+  templates: `<p>Python files in the workflow folder that contain <b>gwf templates</b>: functions that return a <code>gwf.AnonymousTarget</code>. Tick a file to make its functions available as target types. Function names starting with <code>_</code> are hidden.</p>
 <pre>from gwf import AnonymousTarget
 
 def bwa_map(ref, r1, r2, bam, threads=8):
@@ -109,7 +109,7 @@ def bwa_map(ref, r1, r2, bam, threads=8):
   measure: `<p>When on, each job's command runs inside a small Python wrapper. The wrapper adds one line to the job's gwf log (<code>.gwf/logs/…/&lt;job&gt;.stderr</code>) with the wall time, CPU time and peak memory:</p>
 <pre>GWF-BUILDER-USAGE {"exit": 0, "elapsed": 812.4,
   "cpu": 3120.9, "maxrss_kb": 5242880}</pre>
-<p>The editor and <code>gwf-builder view</code> read these lines from finished jobs. They use them to colour blocks by real run time and to show <b>Measured usage</b> with suggested cores, memory and walltime on each block. The wrapper uses the same Python that gwf uses to run jobs, so it works on any backend (local, Slurm, …).</p>
+<p>The editor and <code>gwf-builder view</code> read these lines from finished jobs. They use them to colour targets by real run time and to show <b>Measured usage</b> with suggested cores, memory and walltime on each target. The wrapper uses the same Python that gwf uses to run jobs, so it works on any backend (local, Slurm, …).</p>
 <p>Turn it off to get the plain commands in <code>workflow.py</code>.</p>`,
   name: `<p>A unique name made of letters, digits and <code>_</code>, e.g. <code>align</code>. The parallel jobs are named <code>align_0</code>, <code>align_1</code>, …, so a name may not end in <code>_&lt;number&gt;</code>.</p>`,
   params: `<p>One job is created for <b>every combination</b> of these values, one <code>name = values</code> per line. Use the name as <code>{name}</code> in the fields below. Leave this empty for a single job.</p>
@@ -119,7 +119,7 @@ chrom  = range:1-22          integers 1 to 22
 sample = {samples}           a global list</pre>
 <p>With <code>file:</code>, blank lines and lines starting with <code>#</code> are skipped. The path is relative to the workflow folder.</p>
 <p>Two lines multiply: <code>sample = A,B</code> and <code>chrom = range:1-3</code> give 2 × 3 = 6 jobs.</p>`,
-  type: `<p><b>Shell command</b>: you write the inputs, outputs and command in this block.</p>
+  type: `<p><b>Shell command</b>: you write the inputs, outputs and command in this target.</p>
 <p><b>A template function</b> (from a template file ticked in <i>Workflow settings</i>): the template defines the inputs, outputs and command, and you only fill in its arguments.</p>`,
   args: `<p>One <code>argument = value</code> per line, passed to the template function. <code>{param}</code> and <code>{global}</code> placeholders are filled in first. The result is then turned into a Python value:</p>
 <pre>threads = 8                     → int 8
@@ -128,18 +128,18 @@ reads   = ["a.fq", "b.fq"]      → list
 r1      = trimmed/{sample}_R1.fq.gz  → str
 bams    = bam/{samples}.bam     → list, gathered over samples</pre>
 <p>An argument left empty is not passed, so the function's default is used. A missing required argument shows up as an error when you save.</p>`,
-  inputs: `<p>Files the job needs, one per line. gwf waits until they exist. Blocks get connected through these files: if an input here is an output of another block, that block runs first.</p>
+  inputs: `<p>Files the job needs, one per line. gwf waits until they exist. Targets get connected through these files: if an input here is an output of another target, that target runs first.</p>
 <pre>reads/{sample}_R1.fq.gz
 {ref}
 bam/{samples}.bam     ← all samples (gather)</pre>`,
   outputs: `<p>Files the job creates, one per line. Each file may be made by only one job, so include the parallel parameters in the name: use <code>bam/{sample}.bam</code>, not <code>bam/out.bam</code>.</p>
 <pre>bam/{sample}.bam
 bam/{sample}.bam.bai</pre>`,
-  options: `<p>gwf options for this block only. They override the workflow defaults and any options set by a template.</p>
+  options: `<p>gwf options for this target only. They override the workflow defaults and any options set by a template.</p>
 <pre>cores    = 8
 memory   = 32g
 walltime = 12:00:00</pre>`,
-  environment: `<p>Where the block's jobs run. Leave empty to use the cluster's normal shell. The environment must already exist; gwf does not create it.</p>
+  environment: `<p>Where the target's jobs run. Leave empty to use the cluster's normal shell. The environment must already exist; gwf does not create it.</p>
 <ul class="ex">
 <li><code>conda:bioinfo</code> a conda environment, by name</li>
 <li><code>pixi:</code> the default env of the pixi project next to <code>workflow.py</code></li>
@@ -152,7 +152,7 @@ walltime = 12:00:00</pre>`,
 <p>A pixi project path is relative to the workflow folder. For conda, <code>conda</code> must be on the <code>PATH</code> of the jobs or set in <code>CONDA_EXE</code>.</p>
 <p>Inside an Apptainer/Singularity image, run time and memory are only measured when the image has <code>python3</code>. Without it the command still runs, just unmeasured.</p>`,
   command: `<p>The bash script run by each job. Placeholders:</p>
-<p><code>{param}</code> block parameters · <code>{global}</code> globals · <code>{inputs}</code>/<code>{outputs}</code> all of this job's files, separated by spaces.</p>
+<p><code>{param}</code> target parameters · <code>{global}</code> globals · <code>{inputs}</code>/<code>{outputs}</code> all of this job's files, separated by spaces.</p>
 <pre>mkdir -p bam
 bwa mem -t 8 {ref} {inputs} \\
   | samtools sort -o {outputs}</pre>
@@ -178,7 +178,7 @@ function status(text, err = false) { $('#status').textContent = text; $('#status
 
 function setInfo(r) {
   info = r;
-  $('#legend').title = (r.legend || '') + '. Log scale: white = the block with the least work, full red = the most.';
+  $('#legend').title = (r.legend || '') + '. Log scale: white = the target with the least work, full red = the most.';
   const jobs = Object.values(r.counts).reduce((a, b) => a + b, 0);
   if (r.error) status('Workflow error: ' + r.error, true); else status(`Saved · ${jobs} jobs`);
 }
@@ -289,7 +289,7 @@ function workflowPanel(p) {
     ${field('Default job options (name = value)', 'defaults', kvText(spec.defaults), 'defaults')}
     ${label('Template files', 'templates')}<div class="files">${files}</div>${errs}
     ${label('Resource usage', 'measure')}<div class="files"><label><input type="checkbox" id="measure" ${spec.measure ? 'checked' : ''}> Record run time, CPU and memory of each job in its gwf log</label></div>
-    <div class="hint" style="margin-top:16px">Click a block to edit it. Arrows between blocks come from matching file names and are updated when you save.</div>`;
+    <div class="hint" style="margin-top:16px">Click a target to edit it. Arrows between targets come from matching file names and are updated when you save.</div>`;
   bind('globals', v => spec.globals = textKv(v));
   bind('defaults', v => spec.defaults = textKv(v));
   $('#measure').onchange = e => { spec.measure = e.target.checked; changed(); };
@@ -305,10 +305,10 @@ function blockPanel(p, b) {
   const missing = b.template && !findFn(b.template) ? `<option value="${esc(b.template)}">${esc(b.template)} (not found)</option>` : '';
   const fn = b.template && findFn(b.template);
   const sig = fn ? `<div class="sig">${esc(fn.name)}(${esc(fn.params.map(x => x.default === null ? x.name : `${x.name}=${x.default}`).join(', '))})${fn.doc ? `\n<span class="doc">${esc(fn.doc)}</span>` : ''}</div>` : '';
-  p.innerHTML = `<h2>Block</h2>
+  p.innerHTML = `<h2>Target</h2>
     ${label('Name', 'name')}<input type="text" id="name" value="${esc(b.name)}" spellcheck="false">
     ${field('Parallelize over (name = values)', 'params', kvText(b.params), 'params')}
-    ${label('Block type', 'type')}<select id="type"><option value="">Shell command</option>${groups}${missing}</select>
+    ${label('Target type', 'type')}<select id="type"><option value="">Shell command</option>${groups}${missing}</select>
     ${!Object.keys(templates).length ? '<div class="hint">Tick template files in Workflow settings to reuse templates.</div>' : ''}
     ${b.template ? sig + field('Template arguments (name = value)', 'args', kvText(b.args), 'args') : `
       ${field('Inputs (one file per line)', 'inputs', b.inputs.join('\n'), 'inputs')}
@@ -317,7 +317,7 @@ function blockPanel(p, b) {
     ${label('Environment', 'environment')}<input type="text" id="environment" value="${esc(b.environment || '')}" placeholder="conda:ENV · pixi:ENV · apptainer:IMAGE.sif · singularity:IMAGE.sif" spellcheck="false">
     ${b.template ? '' : field('Command', 'command', b.command, 'command', 'cmd')}
     ${usagePanel(b)}
-    <div class="row"><button id="del">Delete block</button><button id="done">Close</button></div>`;
+    <div class="row"><button id="del">Delete target</button><button id="done">Close</button></div>`;
   $('#type').value = b.template;
   bind('params', v => b.params = textKv(v));
   bind('options', v => b.options = textKv(v));
@@ -359,7 +359,7 @@ function blockPanel(p, b) {
     e.target.setAttribute('aria-expanded', open); $('#usage').hidden = !open;
   });
   $('#del').onclick = () => {
-    if (!confirm(`Delete block "${b.name}"?`)) return;
+    if (!confirm(`Delete target "${b.name}"?`)) return;
     spec.blocks = spec.blocks.filter(o => o !== b); sel = null; changed(); panel();
   };
   $('#done').onclick = () => select(null);
@@ -379,7 +379,7 @@ function usagePanel(b) {
         <tr><td>walltime</td><td>${esc(r.walltime ?? '–')}</td><td>${human(e.max)}${pct(u.peak_share.walltime)}</td><td>${g.walltime}</td></tr>
       </table>
       <p>Run time per job: min ${human(e.min)} · median ${human(e.median)} · max ${human(e.max)}. Suggestions add headroom: cores rounded up, memory +25%, time +50% (at least 5 min). Memory is the peak of the largest single process, so add more for pipes (<code>a | b</code>) that run at the same time.</p>
-      <button id="usage-apply">Apply suggested resources to this block</button>
+      <button id="usage-apply">Apply suggested resources to this target</button>
     </div>`;
 }
 

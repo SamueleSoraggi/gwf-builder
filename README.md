@@ -1,6 +1,6 @@
 # gwf-builder
 
-Build [gwf](https://gwf.app) workflows from movable blocks in your browser, parallelize blocks over
+Build [gwf](https://gwf.app) workflows from movable targets in your browser, parallelize targets over
 many values (samples, chromosomes, ...), and render any gwf workflow as a PDF or a live web view.
 
 ```bash
@@ -17,18 +17,18 @@ gwf ≥ 2 is not on PyPI, so for pip see the [installation docs](https://YOUR-GI
 
 | Command | What it does |
 | --- | --- |
-| `gwf-builder edit [workflow.py]` | Block editor in the browser. Saving writes a normal gwf `workflow.py`. |
+| `gwf-builder edit [workflow.py]` | Target editor in the browser. Saving writes a normal gwf `workflow.py`. |
 | `gwf-builder view [workflow.py] [--expand]` | Live graph of **any** gwf workflow file. It reloads when the file changes. |
 | `gwf-builder pdf [workflow.py] [-o out.pdf] [--expand]` | Write the workflow graph as a PDF. |
 
 Parallel jobs named `<name>_<index>` (as made by gwf-builder and `gwf.map`) are drawn as one node with a job
 count. Use `--expand` to draw one node per job.
 
-Blocks are coloured from white to red by how much **work** they are, on a log scale:
+Targets are coloured from white to red by how much **work** they are, on a log scale:
 
 - With no logs yet, the colour shows the number of parallel jobs.
-- Once jobs have finished, it shows the block's total measured run time (jobs × mean run time).
-  So a fast 66-job block can be paler than one slow single job that needs optimizing.
+- Once jobs have finished, it shows the target's total measured run time (jobs × mean run time).
+  So a fast 66-job target can be paler than one slow single job that needs optimizing.
 
 ## Measured resource usage
 
@@ -36,9 +36,9 @@ Workflows made by gwf-builder record each job's wall time, CPU time and peak mem
 appends one `GWF-BUILDER-USAGE {...}` line to the job's gwf log in `.gwf/logs/`. It works with any backend.
 Turn it off under **Workflow settings → Resource usage**.
 
-When a block has finished jobs, its panel shows **Measured usage**: requested vs. used cores, memory and
+When a target has finished jobs, its panel shows **Measured usage**: requested vs. used cores, memory and
 walltime, with suggestions (cores rounded up, memory +25%, time +50%). **Apply** copies the suggestions into the
-block's job options. The editor re-reads the logs whenever its browser tab regains focus. Memory is the peak of the
+target's job options. The editor re-reads the logs whenever its browser tab regains focus. Memory is the peak of the
 largest single process, so leave extra room for pipelines that run several processes at once.
 
 The servers only listen on `127.0.0.1`. On a cluster, run with `--no-browser` and forward the port:
@@ -46,18 +46,20 @@ The servers only listen on `127.0.0.1`. On a cluster, run with `--no-browser` an
 
 ## The workflow file
 
-The editor writes a self-contained `workflow.py` that runs with plain `gwf`; gwf-builder is not needed on
-the cluster. The `SPEC` dict at the top is the source of truth, and the editor rewrites the whole file
-on save, so make changes in the editor (or in `SPEC`).
+The editor writes a plain, readable gwf `workflow.py`: globals become variables and each target becomes a
+`gwf.target(...)` call, inside a `for` loop when it runs in parallel. It runs with `gwf` as usual, with gwf-builder installed in the
+same environment (it imports two small helpers, `measured` and `read_lines`, from `gwf_builder`). The editor reads the file back by parsing the code (without running it), so you can
+also edit it by hand, as long as each target keeps the shape the editor writes and starts with its `# Target:`
+comment. The editor rewrites the whole file on save, so other code and comments are lost.
 
-Dependencies between blocks come from file names, just like in gwf. A block depends on another block
-when one of its inputs is one of that block's outputs.
+Dependencies between targets come from file names, just like in gwf. A target depends on another target
+when one of its inputs is one of that target's outputs.
 
-## Parameterizing blocks
+## Parameterizing targets
 
-**Globals** (Workflow settings) are `name = value` pairs usable as `{name}` in every block.
+**Globals** (Workflow settings) are `name = value` pairs usable as `{name}` in every target.
 
-**Parallelize over** on a block lists `name = values`. There is one job per combination
+**Parallelize over** on a target lists `name = values`. There is one job per combination
 (cartesian product). Value forms:
 
 - `A,B,C` is a literal list.
@@ -69,14 +71,14 @@ when one of its inputs is one of that block's outputs.
 
 - `{param}` and `{global}` are replaced by their values.
 - `{inputs}` and `{outputs}` are replaced by the job's files, separated by spaces.
-- A global list used in an input or output line (and not set by the block) **gathers** over all of
+- A global list used in an input or output line (and not set by the target) **gathers** over all of
   its values. For example, `vcf/{samples}.chr{chrom}.vcf.gz` becomes one input per sample, which is the merge step.
 - Only `{name}` with a known name is replaced, so shell `${HOME}` and `awk '{print $1}'` are left untouched.
 
 **Job options** are `name = value` gwf options such as `cores`, `memory`, `walltime` and `account`. Numbers
 become integers.
 
-A block's **Environment** field (`conda:ENV`, `pixi:ENV[@DIR]`, `apptainer:IMAGE [flags]` or `singularity:IMAGE [flags]`) runs its jobs
+A target's **Environment** field (`conda:ENV`, `pixi:ENV[@DIR]`, `apptainer:IMAGE [flags]` or `singularity:IMAGE [flags]`) runs its jobs
 through the matching gwf executor.
 
 Every field in the editor has a **?** button that explains it with examples.
@@ -84,10 +86,10 @@ Every field in the editor has a **?** button that explains it with examples.
 ## Reusing gwf templates
 
 Put gwf templates (functions returning `gwf.AnonymousTarget`) in one or more `.py` files inside the
-workflow folder. Tick them under **Workflow settings → Template files**. Then set a block's **Block type**
+workflow folder. Tick them under **Workflow settings → Template files**. Then set a target's **Target type**
 to one of their functions and fill in its arguments as `name = value`. Placeholders are filled first.
 After that, `8` becomes an int, `["a", "b"]` a list, `bam/{samples}.bam` a list gathered over all samples,
-and anything else a string. Empty arguments are left out, so the function's defaults apply. Block job options
+and anything else a string. Empty arguments are left out, so the function's defaults apply. Target job options
 override the template's options. See [examples/branching/templates.py](examples/branching/templates.py).
 
 See [examples/workflow.py](examples/workflow.py): a trim → align → call (sample × chromosome) →

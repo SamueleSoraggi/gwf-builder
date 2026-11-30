@@ -31,6 +31,6 @@ test:
     - gwf-builder --help
 
 about:
-  summary: Build gwf workflows from movable, parameterized blocks in the browser; render them as PDF or a live view.
+  summary: Build gwf workflows from movable, parameterized targets in the browser; render them as PDF or a live view.
   license: MIT
   license_file: LICENSE

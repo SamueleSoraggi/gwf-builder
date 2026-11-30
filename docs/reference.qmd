@@ -7,7 +7,7 @@ title: "Reference"
 ```
 usage: gwf-builder [-h] [--version] {edit,view,pdf} ...
 
-    edit           open the block editor in the browser (creates the file on first save)
+    edit           open the target editor in the browser (creates the file on first save)
     view           live graph of any gwf workflow file, refreshed when the file changes
     pdf            write the workflow graph as a PDF
 ```
@@ -31,31 +31,30 @@ usage: gwf-builder [-h] [--version] {edit,view,pdf} ...
 | Job options | `name = value`, whole numbers become int | `memory = 16g` |
 | Environment | `conda:ENV` · `pixi:` · `pixi:ENV` · `pixi:ENV@DIR` · `apptainer:IMAGE [flags]` · `singularity:IMAGE [flags]` | `apptainer:vep.sif --bind /data` |
 
-## The `SPEC` dict
+## Generated code
 
-The top of a generated `workflow.py`:
+| Editor field | Code in `workflow.py` |
+| --- | --- |
+| Global `ref = genome.fa` | `ref = "genome.fa"` |
+| Global `samples = file:samples.txt` | `samples = read_lines("samples.txt")` |
+| Global `chroms = range:1-22` | `chroms = [str(n) for n in range(1, 23)]` |
+| Global `x = A,B` | `x = ["A", "B"]` |
+| Workflow defaults | `gwf = Workflow(defaults={...})` |
+| Template files | `from templates import bwa_map` |
+| Target position | `# Target: NAME (editor position X, Y)` |
+| Parallelize over `sample = {samples}` | `for index, sample in enumerate(samples):` |
+| Two parameters | `for index, (sample, chrom) in enumerate(itertools.product(samples, chroms)):` |
+| Input `bam/{sample}.bam` | `f"bam/{sample}.bam"` |
+| Gathered input `bam/{samples}.bam` | `[f"bam/{sample}.bam" for sample in samples]` |
+| Command placeholder `{inputs}` | `{' '.join(inputs)}` inside `rf"""..."""` |
+| Job options | keyword arguments: `gwf.target(..., cores=4, memory="8g")` |
+| Environment | `executor=Conda("env")`, `Pixi(env=..., project=...)`, `Apptainer("img.sif", flags=[...])`, `Singularity(...)` |
+| Template target | `template = bwa_map(...)` then `gwf.target_from_template(NAME, template)` |
+| Resource usage on | commands wrapped in `measured(...)` |
 
-```python
-SPEC = {
-    'globals': {'samples': 'file:samples.txt', 'ref': 'ref/genome.fa'},
-    'templates': ['templates.py'],          # template files in use
-    'measure': True,                         # record resource usage in gwf logs
-    'defaults': {'cores': 1, 'memory': '4g', 'walltime': '01:00:00'},
-    'blocks': [
-        {'name': 'align',
-         'pos': [300, 60],                   # position on the canvas
-         'params': {'sample': '{samples}'},  # Parallelize over
-         'inputs': [], 'outputs': [],        # shell blocks
-         'options': {'cores': '8'},          # job options
-         'command': '',                      # shell blocks
-         'template': 'templates.py:bwa_map', # '' for a shell block
-         'args': {'ref': '{ref}', 'bam': 'bam/{sample}.bam'},
-         'environment': 'conda:bioinfo'},  # or pixi:ENV[@DIR], apptainer:/singularity:IMAGE [flags], ''
-    ],
-}
-```
-
-Job names are `<block>_<index>` for parallel blocks and `<block>` for single jobs.
+Job names are `<target>_<index>` for parallel targets and `<target>` for single jobs.
+Global and parameter names can't be Python keywords or names the generated code uses itself (`index`, `inputs`, `outputs`, `template`, `gwf`, ...).
+A parameter can't share its name with a global.
 
 ## Usage log line
 

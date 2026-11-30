@@ -1,5 +1,5 @@
 ---
-title: "The block editor"
+title: "The target editor"
 ---
 
 ```bash
@@ -12,17 +12,17 @@ The editor opens `workflow.py`, or starts empty if the file doesn't exist yet. *
 ![](images/editor-overview.png)
 :::
 
-- **+ Block** adds a block. Drag blocks to arrange them; the positions are saved in the file.
-- Click a block to edit it in the side panel. **Workflow settings** (or **Close**) returns to the workflow-wide settings.
-- Arrows are drawn from file names after saving. A block that uses another block's output file as input depends on it, exactly as in gwf.
-- Each block shows its number of jobs and what it is parallelized over. Its colour shows how much work it is (see [Resource usage](resources.qmd)).
+- **+ Target** adds a target. Drag targets to arrange them; the positions are saved in the file.
+- Click a target to edit it in the side panel. **Workflow settings** (or **Close**) returns to the workflow-wide settings.
+- Arrows are drawn from file names after saving. A target that uses another target's output file as input depends on it, exactly as in gwf.
+- Each target shows its number of jobs and what it is parallelized over. Its colour shows how much work it is (see [Resource usage](resources.qmd)).
 - The **?** buttons explain every field with examples.
 
 ## Workflow settings
 
 ![](images/editor-settings.png)
 
-**Globals** are `name = value` pairs, used as `{name}` in every block. A global can be a single value (`ref = ref/genome.fa`) or a **list**:
+**Globals** are `name = value` pairs, used as `{name}` in every target. A global can be a single value (`ref = ref/genome.fa`) or a **list**:
 
 | Value | Meaning |
 | --- | --- |
@@ -32,7 +32,7 @@ The editor opens `workflow.py`, or starts empty if the file doesn't exist yet. *
 
 A list global does different things depending on where it is used:
 
-- In a block's **Parallelize over**, `sample = {samples}` gives one job per value.
+- In a target's **Parallelize over**, `sample = {samples}` gives one job per value.
 - In **inputs/outputs**, the list **gathers**. `bam/{samples}.bam` becomes one file per sample, for merge steps.
 - In a **command** or **template argument**, it becomes the values separated by spaces (in a command) or a Python list (as a template argument).
 
@@ -41,27 +41,27 @@ Whole numbers are passed as integers.
 
 **Template files** and **Resource usage** are described in [Templates](templates.qmd) and [Resource usage](resources.qmd).
 
-## Blocks
+## Targets
 
-![The Parallelize-over help of the `call` block (sample × chromosome = 66 jobs).](images/editor-block-help.png)
+![The Parallelize-over help of the `call` target (sample × chromosome = 66 jobs).](images/editor-target-help.png)
 
 | Field | What it does |
 | --- | --- |
 | Name | Letters, digits and `_`. Jobs are named `name_0`, `name_1`, …, so a name can't end in `_<number>`. |
 | Parallelize over | `name = values` per line, with the same value forms as globals. One job is made **per combination**: `sample = A,B` and `chrom = range:1-3` give 6 jobs. |
-| Block type | *Shell command*, or a function from a template file. |
+| Target type | *Shell command*, or a function from a template file. |
 | Inputs / Outputs | One file per line. Include the parallel parameters in outputs (`bam/{sample}.bam`), because each file may be produced by only one job. |
-| Job options | `name = value`, overriding the defaults for this block. |
+| Job options | `name = value`, overriding the defaults for this target. |
 | Environment | Optional: run the jobs in a conda env, pixi env or Apptainer image (see below). |
 | Command | The bash script each job runs. |
 
 ### Placeholders in commands
 
-![The Command help, shown here on the `merge` block, which gathers over all samples.](images/editor-command.png)
+![The Command help, shown here on the `merge` target, which gathers over all samples.](images/editor-command.png)
 
 | Placeholder | Becomes |
 | --- | --- |
-| `{param}` | the job's value of a block parameter |
+| `{param}` | the job's value of a target parameter |
 | `{global}` | a global's value (a list becomes space-separated) |
 | `{inputs}` / `{outputs}` | all of the job's input/output files, space-separated |
 
@@ -69,7 +69,7 @@ Only `{name}` with a known name is replaced. Shell `${HOME}`, `$1` and `awk '{pr
 
 ## Software environments
 
-The **Environment** field of a block makes gwf run its jobs through one of gwf's executors. Use `apptainer:` or `singularity:` depending on which command your cluster provides; many clusters have both. The environment must already exist; gwf does not create it.
+The **Environment** field of a target makes gwf run its jobs through one of gwf's executors. Use `apptainer:` or `singularity:` depending on which command your cluster provides; many clusters have both. The environment must already exist; gwf does not create it.
 
 | Environment | gwf executor | Runs the jobs |
 | --- | --- | --- |
@@ -81,28 +81,53 @@ The **Environment** field of a block makes gwf run its jobs through one of gwf's
 | `apptainer:bwa.sif --bind /data` | `Apptainer(image="bwa.sif", flags=["--bind", "/data"])` | with extra `apptainer exec` flags |
 | `singularity:images/bwa.sif` | `Singularity(image="images/bwa.sif")` | inside an image with `singularity exec` (flags work the same way) |
 
-The block shows its environment on the canvas, and the field turns red if it doesn't start with `conda:`, `pixi:`, `apptainer:` or `singularity:`.
-It works for both shell and [template](templates.qmd) blocks; for a template it replaces the template's own executor.
+The target shows its environment on the canvas, and the field turns red if it doesn't start with `conda:`, `pixi:`, `apptainer:` or `singularity:`.
+It works for both shell and [template](templates.qmd) targets; for a template it replaces the template's own executor.
 
-![The `annotate` block of the branching example runs in an Apptainer image. `fastqc` uses `conda:qc-tools`.](images/editor-environment.png)
+![The `annotate` target of the branching example runs in an Apptainer image. `fastqc` uses `conda:qc-tools`.](images/editor-environment.png)
 
 ::: {.callout-note}
-Run time and memory ([Resource usage](resources.qmd)) are measured with the host's Python for conda and pixi blocks.
+Run time and memory ([Resource usage](resources.qmd)) are measured with the host's Python for conda and pixi targets.
 Inside an Apptainer or Singularity image the host's Python may not work, so the image's own `python3` is used. If the image has no `python3`, the command runs unmeasured.
 :::
 
 ## The workflow file
 
-The editor writes a self-contained `workflow.py`. It contains:
+The editor writes a plain gwf `workflow.py` that you can read, learn from and run with `gwf run`. Install gwf-builder in the same environment as gwf on the cluster (installing gwf-builder with conda or pixi brings gwf with it).
+Globals become Python variables, and each target becomes a `gwf.target(...)` call, inside a `for` loop when it runs in parallel:
 
-1. `SPEC = {...}`, a plain dict with your blocks, globals and settings. This is the source of truth the editor reads back.
-2. About 80 lines of fixed code that turn `SPEC` into gwf targets.
+```python
+samples = read_lines("samples.txt")
+chroms = [str(n) for n in range(1, 23)]
+ref = "ref/genome.fa"
 
-It needs only gwf, so copy it to the cluster and run `gwf run` as usual.
+gwf = Workflow(defaults={"cores": 1, "memory": "4g", "walltime": "02:00:00"})
+
+
+# Target: merge (editor position 1080, 400)
+for index, chrom in enumerate(chroms):
+    inputs = [f"vcf/{sample}.chr{chrom}.vcf.gz" for sample in samples]
+    outputs = [f"merged/chr{chrom}.vcf.gz"]
+    gwf.target(f"merge_{index}", inputs=inputs, outputs=outputs) << measured(rf"""
+mkdir -p merged
+bcftools merge -Oz -o {' '.join(outputs)} {' '.join(inputs)}
+""")
+```
+
+- `{sample}` placeholders become f-strings. A gathered list global becomes a list comprehension.
+- `{inputs}` in a command becomes `{' '.join(inputs)}`. Braces that are not placeholders, as in `awk '{print $1}'`, are written doubled (`{{print $1}}`), as f-strings require.
+- `measured(...)` and `read_lines(...)` come from `from gwf_builder import measured, read_lines`, so no helper code clutters the file. `read_lines` reads one value per line from a text file, skipping blank lines and `#` comments. `measured` records each job's resource usage; see [Resource usage](resources.qmd).
+
+The editor reads the file back by parsing this code with Python's `ast` module, without running it.
+You can edit the file by hand (change a command, add an option, even add a target), as long as each target keeps this shape and starts with its `# Target:` comment.
+If the editor can't read something, it names the line.
+`gwf-builder view` and `gwf-builder pdf` work on any gwf workflow, whatever its shape.
 
 ::: {.callout-warning}
-The editor **rewrites the whole file** on every save. Make changes in the editor (or in `SPEC`); code you add elsewhere in the file is lost.
+The editor **rewrites the whole file** on every save. Comments and code that don't fit the shape above are lost.
 :::
+
+Files made by older versions of gwf-builder, which start with a `SPEC = {...}` dict, still open in the editor and are converted to this form on the next save.
 
 ## Security
 

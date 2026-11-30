@@ -32,7 +32,7 @@ def test_roundtrip_expand_and_render(tmp_path):
 
     # placeholders filled, shell/awk braces untouched, numeric options become ints
     align = next(t for t in targets if t["name"] == "align_0")
-    assert align["spec"] == "bwa mem -t 8 genome.fa genome.fa reads/A.fq | awk '{print $1}' > bam/A.1.bam  # ${HOME}"
+    assert align["spec"].strip("\n") == "bwa mem -t 8 genome.fa genome.fa reads/A.fq | awk '{print $1}' > bam/A.1.bam  # ${HOME}"
     assert align["options"]["cores"] == 8
 
     out = pdf(wf, tmp_path / "wf.pdf")
@@ -126,3 +126,29 @@ def test_environments_set_gwf_executors(tmp_path):
 
     with pytest.raises(ValueError, match="environment"):
         write_spec(wf, {"blocks": [{"name": "x", "environment": "docker:ubuntu"}]})
+
+
+def test_file_is_plain_gwf_code_that_reads_back_after_hand_edits(tmp_path):
+    wf = tmp_path / "workflow.py"
+    (tmp_path / "samples.txt").write_text("A\nB\nC\n")
+    write_spec(wf, SPEC)
+    text = wf.read_text()
+    assert "SPEC" not in text and 'for index, (sample, chrom) in enumerate(itertools.product(' in text
+    assert 'inputs = [f"bam/{sample}.{chrom}.bam" for sample in samples]' in text
+
+    # edit by hand: new command, extra option, a new block written in the same shape
+    text = text.replace("samtools merge", "samtools merge -@ 4").replace(
+        'gwf.target(f"merge_{index}", inputs=inputs, outputs=outputs', 'gwf.target(f"merge_{index}", inputs=inputs, outputs=outputs, cores=4')
+    text += ('\n# Target: index\ninputs = [f"{x}.bam" for x in samples]\n'
+             'gwf.target("index", inputs=inputs, outputs=["done"]) << "touch done"\n')
+    wf.write_text(text)
+    spec = read_spec(wf)
+    merge = spec["blocks"][1]
+    assert merge["command"] == "samtools merge -@ 4 {outputs} {inputs}" and merge["options"] == {"cores": "4"}
+    assert merge["params"] == {"chrom": "range:1-2"} and merge["inputs"] == ["bam/{samples}.{chrom}.bam"]
+    assert spec["blocks"][2]["name"] == "index" and spec["blocks"][2]["outputs"] == ["done"]
+
+    import pytest
+    wf.write_text("from gwf import Workflow\ngwf = Workflow()\nprint('hi')\n")
+    with pytest.raises(ValueError, match="line 3"):
+        read_spec(wf)

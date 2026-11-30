@@ -2,7 +2,7 @@
 title: "Reusing gwf templates"
 ---
 
-gwf [templates](https://gwf.app) are Python functions that return a `gwf.AnonymousTarget`. Write them once and use them as blocks in any workflow.
+gwf [templates](https://gwf.app) are Python functions that return a `gwf.AnonymousTarget`. Write them once and use them as targets in any workflow.
 
 ```python
 # templates.py, next to workflow.py
@@ -22,10 +22,10 @@ def bwa_map(ref, r1, r2, bam, threads=8):
 ## Using them
 
 1. In **Workflow settings → Template files**, tick one or more `.py` files. The editor lists every `.py` file in the workflow folder and shows how many functions each has, or why it failed to import.
-2. In a block, set **Block type** to a function. The panel then shows its signature and docstring, and a **Template arguments** box filled in with its parameters and defaults.
+2. In a target, set **Target type** to a function. The panel then shows its signature and docstring, and a **Template arguments** box filled in with its parameters and defaults.
 3. **Parallelize over** works as usual. The function is called once per job.
 
-![The `align` block of the branching example uses `templates.py:bwa_map`.](images/editor-template.png)
+![The `align` target of the branching example uses `templates.py:bwa_map`.](images/editor-template.png)
 
 ## Argument values
 
@@ -38,7 +38,7 @@ Placeholders are filled first. Then each value becomes:
 | `bams = bam/{samples}.bam` | `["bam/A.bam", "bam/B.bam", …]` (gathered over a global list) |
 | `level = ` *(empty)* | not passed, so the function's default is used |
 
-The block's **Job options** override the template's `options`.
+The target's **Job options** override the template's `options`.
 
 ::: {.callout-note}
 Template files must be inside the workflow folder, because `workflow.py` refers to them by relative path.

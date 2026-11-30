@@ -28,13 +28,13 @@ Under **Globals** write:
 samples = file:samples.txt
 ```
 
-`{samples}` is now a list of six values that every block can use. Click the **?** next to any field to see what it accepts.
+`{samples}` is now a list of six values that every target can use. Click the **?** next to any field to see what it accepts.
 
 ![Workflow settings with the help of the Globals field open.](images/editor-settings.png)
 
-## 3. A parallel block
+## 3. A parallel target
 
-Click **+ Block** and fill in:
+Click **+ Target** and fill in:
 
 | Field | Value |
 | --- | --- |
@@ -43,11 +43,11 @@ Click **+ Block** and fill in:
 | Outputs | `data/{sample}.txt` |
 | Command | `mkdir -p data` <br> `python -c 'import random; print(*random.choices("ACGT", k=10000), sep="")' > {outputs}` |
 
-Press **Save** (or Ctrl/Cmd+S). The block now shows **6 jobs**, and `workflow.py` exists.
+Press **Save** (or Ctrl/Cmd+S). The target now shows **6 jobs**, and `workflow.py` exists.
 
-## 4. A dependent block
+## 4. A dependent target
 
-Add a second block, `gc_content`:
+Add a second target, `gc_content`:
 
 | Field | Value |
 | --- | --- |
@@ -56,10 +56,10 @@ Add a second block, `gc_content`:
 | Outputs | `gc/{sample}.txt` |
 | Command | `mkdir -p gc` <br> `awk '{n += gsub(/[GC]/, ""); t += length($0) + n} END {print n / t}' {inputs} > {outputs}` |
 
-After saving, an arrow appears from `simulate` to `gc_content`. Its input files are the other block's outputs, so gwf runs it afterwards.
+After saving, an arrow appears from `simulate` to `gc_content`. Its input files are the other target's outputs, so gwf runs it afterwards.
 The awk braces `{n += ...}` are left alone, because only `{name}` with a *known* name is replaced.
 
-## 5. A gather block
+## 5. A gather target
 
 Add `summarize`:
 
@@ -93,9 +93,9 @@ gwf-builder view workflow.py
 ![The live viewer after the run: colours show measured run time.](images/viewer-local-run.png)
 
 Back in the editor, click `summarize` and open **Measured usage**. It asked for 4 cores and 4 GB but used one core and about 300 MB.
-**Apply suggested resources to this block** fills in better values. See [Resource usage](resources.qmd).
+**Apply suggested resources to this target** fills in better values. See [Resource usage](resources.qmd).
 
-![Measured usage of the summarize block, with suggested resources.](images/editor-usage.png)
+![Measured usage of the summarize target, with suggested resources.](images/editor-usage.png)
 
 ::: {.callout-tip}
 The example in the repository makes `summarize` deliberately slow (3 s) and memory hungry (300 MB), so the numbers are easy to see.

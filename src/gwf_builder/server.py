@@ -1,4 +1,4 @@
-"""Tiny local web servers: the block editor and the live workflow viewer."""
+"""Tiny local web servers: the target editor and the live workflow viewer."""
 
 import html
 import json

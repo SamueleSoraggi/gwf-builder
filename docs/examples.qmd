@@ -15,18 +15,18 @@ cd examples && gwf-builder edit workflow.py
 
 ## Branching pipeline: `examples/branching/`
 
-12 blocks, 108 jobs. It shows a non-linear graph: two independent starts, a fork after `markdup`, a QC branch, scatter/gather twice, and a final join.
+12 targets, 108 jobs. It shows a non-linear graph: two independent starts, a fork after `markdup`, a QC branch, scatter/gather twice, and a final join.
 `align` and `call` reuse functions from [`templates.py`](https://github.com/YOUR-GITHUB-USER/gwf-builder/blob/main/examples/branching/templates.py).
 
 ![](images/editor-overview.png)
 
-| Block | Jobs | Shows |
+| Target | Jobs | Shows |
 | --- | --- | --- |
-| `index_ref` | 1 | a single job used by two later blocks (`align`, `call`) |
+| `index_ref` | 1 | a single job used by two later targets (`align`, `call`) |
 | `fastqc` | 3 | runs in the conda env `qc-tools` (`conda:qc-tools`) |
 | `annotate` | 1 | runs in an Apptainer image (`apptainer:images/vep.sif --bind /data`) |
 | `fastqc`, `trim` | 3 each | `sample = {samples}` from `file:samples.txt` |
-| `align` | 3 | template block `templates.py:bwa_map` |
+| `align` | 3 | template target `templates.py:bwa_map` |
 | `markdup` | 3 | a fork into `coverage` (QC) and `call` (variants) |
 | `call` | 66 | template `bcftools_call` over sample × chromosome |
 | `merge` | 22 | gathers `vcf/{samples}.chr{chrom}.vcf.gz` per chromosome |
@@ -37,7 +37,7 @@ The tools (bwa, samtools, bcftools, …) are not included, so this example is fo
 
 ## Runnable locally: `examples/local-run/`
 
-Three blocks that need only Python and awk. Use it to try running workflows and the [measured resource usage](resources.qmd). The [Tutorial](tutorial.qmd) builds it step by step.
+Three targets that need only Python and awk. Use it to try running workflows and the [measured resource usage](resources.qmd). The [Tutorial](tutorial.qmd) builds it step by step.
 
 ```bash
 cd examples/local-run

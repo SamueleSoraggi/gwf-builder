@@ -8,7 +8,7 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    e = sub.add_parser("edit", help="open the block editor in the browser (creates the file on first save)")
+    e = sub.add_parser("edit", help="open the target editor in the browser (creates the file on first save)")
     e.add_argument("workflow", nargs="?", default="workflow.py")
     e.add_argument("--port", type=int, default=8765)
     e.add_argument("--no-browser", action="store_true", help="do not open a browser (e.g. on a cluster)")
@@ -17,12 +17,12 @@ def main(argv=None):
     v.add_argument("workflow", nargs="?", default="workflow.py")
     v.add_argument("--port", type=int, default=8766)
     v.add_argument("--no-browser", action="store_true")
-    v.add_argument("--expand", action="store_true", help="one node per job instead of per block")
+    v.add_argument("--expand", action="store_true", help="one node per job instead of per target")
 
     d = sub.add_parser("pdf", help="write the workflow graph as a PDF")
     d.add_argument("workflow", nargs="?", default="workflow.py")
     d.add_argument("-o", "--output", help="default: <workflow>.pdf")
-    d.add_argument("--expand", action="store_true", help="one node per job instead of per block")
+    d.add_argument("--expand", action="store_true", help="one node per job instead of per target")
 
     a = p.parse_args(argv)
     if a.cmd == "edit":

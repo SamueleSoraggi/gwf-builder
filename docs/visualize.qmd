@@ -16,7 +16,7 @@ Edit `workflow.py` in your editor, or save from `gwf-builder edit`, and the grap
 
 ![The branching example. No jobs have run yet, so colours show the number of parallel jobs.](images/viewer-branching.png)
 
-Jobs named `<name>_<index>` (from gwf-builder blocks and from `gwf.map`) are drawn as **one node per block** with a job count.
+Jobs named `<name>_<index>` (from gwf-builder targets and from `gwf.map`) are drawn as **one node per target** with a job count.
 
 ### One node per job
 
@@ -36,9 +36,9 @@ The result looks like this ([download the PDF](images/branching.pdf)):
 
 ## Colours
 
-Nodes go from white (least work) to red (most work), on a log scale relative to the other blocks:
+Nodes go from white (least work) to red (most work), on a log scale relative to the other targets:
 
 - **Without logs** the colour shows the number of parallel jobs.
-- **With measured logs** (see [Resource usage](resources.qmd)) it shows the block's total run time: jobs × mean measured run time. So a fast 66-job block can be paler than one slow single job that needs optimizing.
+- **With measured logs** (see [Resource usage](resources.qmd)) it shows the target's total run time: jobs × mean measured run time. So a fast 66-job target can be paler than one slow single job that needs optimizing.
 
 The legend at the top of the graph says which of the two is used.
