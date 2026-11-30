@@ -1,0 +1,44 @@
+---
+title: "Live view and PDF"
+---
+
+Both commands work with **any** gwf workflow file, not only ones made with gwf-builder.
+They run the file in a separate Python process, find the `gwf` `Workflow` object, and draw targets and file dependencies with Graphviz.
+
+## Live view
+
+```bash
+gwf-builder view [workflow.py] [--port 8766] [--no-browser] [--expand]
+```
+
+The page re-reads the workflow every time it loads, and reloads itself within a second when the file changes.
+Edit `workflow.py` in your editor, or save from `gwf-builder edit`, and the graph follows.
+
+![The branching example. No jobs have run yet, so colours show the number of parallel jobs.](images/viewer-branching.png)
+
+Jobs named `<name>_<index>` (from gwf-builder blocks and from `gwf.map`) are drawn as **one node per block** with a job count.
+
+### One node per job
+
+`--expand` draws every job:
+
+![`gwf-builder view --expand` on the local-run example after a run.](images/viewer-expanded.png)
+
+## PDF
+
+```bash
+gwf-builder pdf [workflow.py] [-o workflow.pdf] [--expand]
+```
+
+The result looks like this ([download the PDF](images/branching.pdf)):
+
+![`gwf-builder pdf examples/branching/workflow.py`](images/pdf-branching.png)
+
+## Colours
+
+Nodes go from white (least work) to red (most work), on a log scale relative to the other blocks:
+
+- **Without logs** the colour shows the number of parallel jobs.
+- **With measured logs** (see [Resource usage](resources.qmd)) it shows the block's total run time: jobs × mean measured run time. So a fast 66-job block can be paler than one slow single job that needs optimizing.
+
+The legend at the top of the graph says which of the two is used.

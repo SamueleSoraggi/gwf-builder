@@ -1,0 +1,112 @@
+---
+title: "The block editor"
+---
+
+```bash
+gwf-builder edit [workflow.py] [--port 8765] [--no-browser]
+```
+
+The editor opens `workflow.py`, or starts empty if the file doesn't exist yet. **Save** (Ctrl/Cmd+S) writes the file and then updates the job counts, arrows and colours.
+
+::: {.column-page}
+![](images/editor-overview.png)
+:::
+
+- **+ Block** adds a block. Drag blocks to arrange them; the positions are saved in the file.
+- Click a block to edit it in the side panel. **Workflow settings** (or **Close**) returns to the workflow-wide settings.
+- Arrows are drawn from file names after saving. A block that uses another block's output file as input depends on it, exactly as in gwf.
+- Each block shows its number of jobs and what it is parallelized over. Its colour shows how much work it is (see [Resource usage](resources.qmd)).
+- The **?** buttons explain every field with examples.
+
+## Workflow settings
+
+![](images/editor-settings.png)
+
+**Globals** are `name = value` pairs, used as `{name}` in every block. A global can be a single value (`ref = ref/genome.fa`) or a **list**:
+
+| Value | Meaning |
+| --- | --- |
+| `A,B,C` | literal list |
+| `file:samples.txt` | one value per line of the file. Blank lines and `#` comments are skipped. The path is relative to the workflow folder |
+| `range:1-22` | the integers 1 to 22 |
+
+A list global does different things depending on where it is used:
+
+- In a block's **Parallelize over**, `sample = {samples}` gives one job per value.
+- In **inputs/outputs**, the list **gathers**. `bam/{samples}.bam` becomes one file per sample, for merge steps.
+- In a **command** or **template argument**, it becomes the values separated by spaces (in a command) or a Python list (as a template argument).
+
+**Default job options** are gwf options for every job, e.g. `cores`, `memory`, `walltime`, `account`. The valid names depend on your gwf backend.
+Whole numbers are passed as integers.
+
+**Template files** and **Resource usage** are described in [Templates](templates.qmd) and [Resource usage](resources.qmd).
+
+## Blocks
+
+![The Parallelize-over help of the `call` block (sample × chromosome = 66 jobs).](images/editor-block-help.png)
+
+| Field | What it does |
+| --- | --- |
+| Name | Letters, digits and `_`. Jobs are named `name_0`, `name_1`, …, so a name can't end in `_<number>`. |
+| Parallelize over | `name = values` per line, with the same value forms as globals. One job is made **per combination**: `sample = A,B` and `chrom = range:1-3` give 6 jobs. |
+| Block type | *Shell command*, or a function from a template file. |
+| Inputs / Outputs | One file per line. Include the parallel parameters in outputs (`bam/{sample}.bam`), because each file may be produced by only one job. |
+| Job options | `name = value`, overriding the defaults for this block. |
+| Environment | Optional: run the jobs in a conda env, pixi env or Apptainer image (see below). |
+| Command | The bash script each job runs. |
+
+### Placeholders in commands
+
+![The Command help, shown here on the `merge` block, which gathers over all samples.](images/editor-command.png)
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{param}` | the job's value of a block parameter |
+| `{global}` | a global's value (a list becomes space-separated) |
+| `{inputs}` / `{outputs}` | all of the job's input/output files, space-separated |
+
+Only `{name}` with a known name is replaced. Shell `${HOME}`, `$1` and `awk '{print $1}'` pass through unchanged.
+
+## Software environments
+
+The **Environment** field of a block makes gwf run its jobs through one of gwf's executors. The environment must already exist; gwf does not create it.
+
+| Environment | gwf executor | Runs the jobs |
+| --- | --- | --- |
+| `conda:bioinfo` | `Conda(env="bioinfo")` | in the conda environment `bioinfo` (`conda run -n bioinfo`) |
+| `pixi:` | `Pixi()` | in the default env of the pixi project next to `workflow.py` |
+| `pixi:gpu` | `Pixi(env="gpu")` | in env `gpu` of that project |
+| `pixi:default@../tools` | `Pixi(project="/abs/path/tools")` | in a pixi project in another folder (relative to the workflow folder) |
+| `apptainer:images/bwa.sif` | `Apptainer(image="images/bwa.sif")` | inside an Apptainer image |
+| `apptainer:bwa.sif --bind /data` | `Apptainer(image="bwa.sif", flags=["--bind", "/data"])` | with extra `apptainer exec` flags |
+
+The block shows its environment on the canvas, and the field turns red if it doesn't start with `conda:`, `pixi:` or `apptainer:`.
+It works for both shell and [template](templates.qmd) blocks; for a template it replaces the template's own executor.
+
+![The `annotate` block of the branching example runs in an Apptainer image. `fastqc` uses `conda:qc-tools`.](images/editor-environment.png)
+
+::: {.callout-note}
+Run time and memory ([Resource usage](resources.qmd)) are measured with the host's Python for conda and pixi blocks.
+Inside an Apptainer image the host's Python may not work, so the image's own `python3` is used. If the image has no `python3`, the command runs unmeasured.
+:::
+
+## The workflow file
+
+The editor writes a self-contained `workflow.py`. It contains:
+
+1. `SPEC = {...}`, a plain dict with your blocks, globals and settings. This is the source of truth the editor reads back.
+2. About 80 lines of fixed code that turn `SPEC` into gwf targets.
+
+It needs only gwf, so copy it to the cluster and run `gwf run` as usual.
+
+::: {.callout-warning}
+The editor **rewrites the whole file** on every save. Make changes in the editor (or in `SPEC`); code you add elsewhere in the file is lost.
+:::
+
+## Security
+
+The editor writes files and runs your workflow to count jobs, so it:
+
+- only listens on `127.0.0.1`,
+- only accepts requests carrying its own header from `127.0.0.1`/`localhost`, so other websites open in your browser cannot use it,
+- only imports template files that it listed from the workflow folder.

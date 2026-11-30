@@ -1,0 +1,17 @@
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+# gwf state and logs, and outputs of the runnable example
+.gwf/
+examples/local-run/data/
+examples/local-run/gc/
+examples/local-run/summary.txt
+examples/local-run/workers.log
+# Quarto
+docs/_site/
+docs/.quarto/
+/.quarto/
+*.pdf
+!docs/images/branching.pdf

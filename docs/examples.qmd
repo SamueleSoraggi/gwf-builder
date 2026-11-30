@@ -1,0 +1,49 @@
+---
+title: "Examples"
+---
+
+All examples are in the [`examples/`](https://github.com/YOUR-GITHUB-USER/gwf-builder/tree/main/examples) folder. Open any of them with `gwf-builder edit` or `gwf-builder view`.
+
+## Linear variant calling: `examples/workflow.py`
+
+`trim` → `align` → `call` (sample × chromosome) → `merge` (per chromosome, gathering all samples), for 3 samples and 22 chromosomes, 94 jobs in total.
+It shows parallelization over two parameters and a gather step.
+
+```bash
+cd examples && gwf-builder edit workflow.py
+```
+
+## Branching pipeline: `examples/branching/`
+
+12 blocks, 108 jobs. It shows a non-linear graph: two independent starts, a fork after `markdup`, a QC branch, scatter/gather twice, and a final join.
+`align` and `call` reuse functions from [`templates.py`](https://github.com/YOUR-GITHUB-USER/gwf-builder/blob/main/examples/branching/templates.py).
+
+![](images/editor-overview.png)
+
+| Block | Jobs | Shows |
+| --- | --- | --- |
+| `index_ref` | 1 | a single job used by two later blocks (`align`, `call`) |
+| `fastqc` | 3 | runs in the conda env `qc-tools` (`conda:qc-tools`) |
+| `annotate` | 1 | runs in an Apptainer image (`apptainer:images/vep.sif --bind /data`) |
+| `fastqc`, `trim` | 3 each | `sample = {samples}` from `file:samples.txt` |
+| `align` | 3 | template block `templates.py:bwa_map` |
+| `markdup` | 3 | a fork into `coverage` (QC) and `call` (variants) |
+| `call` | 66 | template `bcftools_call` over sample × chromosome |
+| `merge` | 22 | gathers `vcf/{samples}.chr{chrom}.vcf.gz` per chromosome |
+| `concat` | 1 | gathers all chromosomes with `merged/chr{chroms}.vcf.gz` |
+| `multiqc`, `report` | 1 each | joins the QC and variant branches |
+
+The tools (bwa, samtools, bcftools, …) are not included, so this example is for building and viewing, not running.
+
+## Runnable locally: `examples/local-run/`
+
+Three blocks that need only Python and awk. Use it to try running workflows and the [measured resource usage](resources.qmd). The [Tutorial](tutorial.qmd) builds it step by step.
+
+```bash
+cd examples/local-run
+gwf -b local workers -n 4 &
+gwf -b local run
+gwf-builder edit workflow.py     # click "summarize" → Measured usage
+```
+
+![](images/viewer-local-run.png)

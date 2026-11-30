@@ -1,0 +1,102 @@
+---
+title: "Tutorial"
+subtitle: "Build, run and recalibrate a small workflow on your laptop in five minutes"
+---
+
+This tutorial rebuilds [`examples/local-run`](https://github.com/YOUR-GITHUB-USER/gwf-builder/tree/main/examples/local-run).
+It runs with gwf's local backend, so you don't need a cluster:
+
+1. **simulate** makes a random DNA sequence per sample (6 jobs).
+2. **gc_content** computes the GC fraction of each sequence (6 jobs).
+3. **summarize** gathers all GC values into one table (1 job, deliberately slow).
+
+## 1. A list of samples
+
+```bash
+mkdir gc-demo && cd gc-demo
+printf 'A\nB\nC\nD\nE\nF\n' > samples.txt
+gwf-builder edit workflow.py
+```
+
+The editor opens in your browser with an empty canvas and the **Workflow settings** panel.
+
+## 2. Globals
+
+Under **Globals** write:
+
+```
+samples = file:samples.txt
+```
+
+`{samples}` is now a list of six values that every block can use. Click the **?** next to any field to see what it accepts.
+
+![Workflow settings with the help of the Globals field open.](images/editor-settings.png)
+
+## 3. A parallel block
+
+Click **+ Block** and fill in:
+
+| Field | Value |
+| --- | --- |
+| Name | `simulate` |
+| Parallelize over | `sample = {samples}` |
+| Outputs | `data/{sample}.txt` |
+| Command | `mkdir -p data` <br> `python -c 'import random; print(*random.choices("ACGT", k=10000), sep="")' > {outputs}` |
+
+Press **Save** (or Ctrl/Cmd+S). The block now shows **6 jobs**, and `workflow.py` exists.
+
+## 4. A dependent block
+
+Add a second block, `gc_content`:
+
+| Field | Value |
+| --- | --- |
+| Parallelize over | `sample = {samples}` |
+| Inputs | `data/{sample}.txt` |
+| Outputs | `gc/{sample}.txt` |
+| Command | `mkdir -p gc` <br> `awk '{n += gsub(/[GC]/, ""); t += length($0) + n} END {print n / t}' {inputs} > {outputs}` |
+
+After saving, an arrow appears from `simulate` to `gc_content`. Its input files are the other block's outputs, so gwf runs it afterwards.
+The awk braces `{n += ...}` are left alone, because only `{name}` with a *known* name is replaced.
+
+## 5. A gather block
+
+Add `summarize`:
+
+| Field | Value |
+| --- | --- |
+| Parallelize over | *(empty: one job)* |
+| Inputs | `gc/{samples}.txt` |
+| Outputs | `summary.txt` |
+| Job options | `cores = 4` <br> `memory = 4g` |
+| Command | `paste {inputs} > {outputs}` |
+
+`gc/{samples}.txt` uses the *global list* directly, so it expands to six input files. This is how merge and report steps are written.
+
+## 6. Run it with gwf
+
+The generated file is a plain gwf workflow:
+
+```bash
+gwf -b local workers -n 4 &     # a local "cluster" with 4 cores
+gwf -b local run
+gwf -b local status
+cat summary.txt
+```
+
+## 7. Look at the result
+
+```bash
+gwf-builder view workflow.py
+```
+
+![The live viewer after the run: colours show measured run time.](images/viewer-local-run.png)
+
+Back in the editor, click `summarize` and open **Measured usage**. It asked for 4 cores and 4 GB but used one core and about 300 MB.
+**Apply suggested resources to this block** fills in better values. See [Resource usage](resources.qmd).
+
+![Measured usage of the summarize block, with suggested resources.](images/editor-usage.png)
+
+::: {.callout-tip}
+The example in the repository makes `summarize` deliberately slow (3 s) and memory hungry (300 MB), so the numbers are easy to see.
+:::

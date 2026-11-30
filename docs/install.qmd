@@ -1,0 +1,98 @@
+---
+title: "Installation"
+---
+
+gwf-builder needs Python ≥ 3.9, [gwf](https://gwf.app) ≥ 2 and [Graphviz](https://graphviz.org) (the `dot` program, for the PDF and the live view).
+The conda and pixi packages bring all three.
+
+::: {.callout-note}
+gwf ≥ 2 is published on the [`gwforg`](https://anaconda.org/gwforg/gwf) conda channel, not on PyPI (PyPI only has gwf 1.x).
+That is why conda or pixi is the easiest way to install gwf-builder.
+:::
+
+## conda / mamba
+
+```bash
+conda install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
+```
+
+or in a new environment:
+
+```bash
+conda create -n gwf -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
+conda activate gwf
+```
+
+## pixi
+
+In a pixi project (recommended for a reproducible analysis):
+
+```bash
+pixi init my-analysis && cd my-analysis
+pixi workspace channel add gwforg samuele.soraggi
+pixi workspace platform add linux-64     # if you also run it on a Linux cluster
+pixi add gwf-builder
+pixi run gwf-builder edit workflow.py
+```
+
+The resulting `pixi.toml` contains:
+
+```toml
+[workspace]
+channels = ["conda-forge", "gwforg", "samuele.soraggi"]
+
+[dependencies]
+gwf-builder = "*"
+```
+
+As a global tool, available in every shell:
+
+```bash
+pixi global install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
+```
+
+## pip
+
+pip cannot get gwf ≥ 2 from PyPI, so install gwf and Graphviz first and then gwf-builder:
+
+```bash
+# 1. gwf >= 2 from its repository (or from the gwforg conda channel)
+pip install "gwf @ git+https://github.com/gwforg/gwf"
+# 2. the Graphviz `dot` program, e.g.
+brew install graphviz            # macOS
+sudo apt install graphviz        # Debian/Ubuntu
+# 3. gwf-builder
+pip install "gwf-builder @ git+https://github.com/YOUR-GITHUB-USER/gwf-builder"
+```
+
+## From source (development)
+
+```bash
+git clone https://github.com/YOUR-GITHUB-USER/gwf-builder
+cd gwf-builder
+conda create -n gwf-builder -c gwforg -c conda-forge python gwf python-graphviz pytest
+conda activate gwf-builder
+pip install -e . --no-deps
+pytest
+```
+
+## Check the installation
+
+```bash
+gwf-builder --version
+dot -V
+```
+
+## Using it on a cluster
+
+The editor and the viewer only listen on `127.0.0.1`, so nobody else on the cluster can reach them. Start them without a browser and forward the port from your laptop:
+
+```bash
+# on the cluster
+gwf-builder edit workflow.py --no-browser --port 8765
+# on your laptop
+ssh -L 8765:localhost:8765 user@cluster
+# then open http://localhost:8765 in your browser
+```
+
+If the port is taken, gwf-builder picks a free one and prints it.

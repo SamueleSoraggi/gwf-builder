@@ -1,0 +1,66 @@
+---
+title: "Reference"
+---
+
+## Command line
+
+```
+usage: gwf-builder [-h] [--version] {edit,view,pdf} ...
+
+    edit           open the block editor in the browser (creates the file on first save)
+    view           live graph of any gwf workflow file, refreshed when the file changes
+    pdf            write the workflow graph as a PDF
+```
+
+| Command | Options |
+| --- | --- |
+| `gwf-builder edit [workflow]` | `--port PORT` (default 8765), `--no-browser` |
+| `gwf-builder view [workflow]` | `--port PORT` (default 8766), `--no-browser`, `--expand` (one node per job) |
+| `gwf-builder pdf [workflow]` | `-o/--output FILE` (default `<workflow>.pdf`), `--expand` |
+
+`workflow` defaults to `workflow.py`. If the port is busy, a free one is chosen and printed.
+
+## Value syntax
+
+| Where | Syntax | Example |
+| --- | --- | --- |
+| Globals, Parallelize over | `A,B,C` · `file:path` · `range:a-b` · `{global}` | `chrom = range:1-22` |
+| Inputs, outputs | `{param}`, `{global}`. A list global gathers | `bam/{samples}.bam` |
+| Command | `{param}` `{global}` `{inputs}` `{outputs}` | `samtools merge {outputs} {inputs}` |
+| Template arguments | placeholders, then Python literal or string; a list global gives a list | `threads = 8` |
+| Job options | `name = value`, whole numbers become int | `memory = 16g` |
+| Environment | `conda:ENV` · `pixi:` · `pixi:ENV` · `pixi:ENV@DIR` · `apptainer:IMAGE [flags]` | `apptainer:vep.sif --bind /data` |
+
+## The `SPEC` dict
+
+The top of a generated `workflow.py`:
+
+```python
+SPEC = {
+    'globals': {'samples': 'file:samples.txt', 'ref': 'ref/genome.fa'},
+    'templates': ['templates.py'],          # template files in use
+    'measure': True,                         # record resource usage in gwf logs
+    'defaults': {'cores': 1, 'memory': '4g', 'walltime': '01:00:00'},
+    'blocks': [
+        {'name': 'align',
+         'pos': [300, 60],                   # position on the canvas
+         'params': {'sample': '{samples}'},  # Parallelize over
+         'inputs': [], 'outputs': [],        # shell blocks
+         'options': {'cores': '8'},          # job options
+         'command': '',                      # shell blocks
+         'template': 'templates.py:bwa_map', # '' for a shell block
+         'args': {'ref': '{ref}', 'bam': 'bam/{sample}.bam'},
+         'environment': 'conda:bioinfo'},  # or pixi:ENV[@DIR], apptainer:IMAGE [flags], ''
+    ],
+}
+```
+
+Job names are `<block>_<index>` for parallel blocks and `<block>` for single jobs.
+
+## Usage log line
+
+```
+GWF-BUILDER-USAGE {"exit": 0, "elapsed": <seconds>, "cpu": <user+system seconds>, "maxrss_kb": <peak KB>}
+```
+
+It is appended to `.gwf/logs/<h>/<h>/<job>.stderr` (gwf 3) or `.gwf/logs/<job>.stderr` (gwf 2), and read back from the last 4 KB of the file.

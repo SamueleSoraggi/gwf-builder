@@ -1,0 +1,40 @@
+---
+title: "gwf-builder"
+subtitle: "Build [gwf](https://gwf.app) workflows from movable blocks in your browser"
+---
+
+::: {.column-page}
+![The block editor with the branching example: 12 blocks, 108 jobs. Red blocks are those with the most work.](images/editor-overview.png)
+:::
+
+**gwf-builder** is a small Python package with three commands:
+
+| Command | What it does |
+| --- | --- |
+| `gwf-builder edit workflow.py` | A block editor in the browser. Each block is a step of the workflow. Blocks can be dragged around and **parallelized** over samples, chromosomes, files, … The editor saves a normal gwf `workflow.py`. |
+| `gwf-builder view workflow.py` | A **live graph** of *any* gwf workflow, which reloads when the file changes. |
+| `gwf-builder pdf workflow.py` | Writes the same graph as a **PDF**. |
+
+## Features
+
+- **Parallel blocks.** `sample = file:samples.txt` and `chrom = range:1-22` on one block give one job per sample × chromosome. See [The block editor](editor.qmd).
+- **Parameterized commands.** Commands, inputs and outputs can use `{sample}`, globals such as `{ref}`, and `{inputs}`/`{outputs}`. Gather steps such as `bam/{samples}.bam` collect the files of all samples.
+- **Software environments per block.** Each block can run in a conda env, a pixi env or an Apptainer image, using gwf's executors. See [The block editor](editor.qmd#software-environments).
+- **Reusable gwf templates.** Pick functions from your own `templates.py` files as block types. See [Templates](templates.qmd).
+- **Help everywhere.** Every field has a **?** button with an explanation and examples.
+- **Dependencies from file names.** These work exactly like gwf; there is nothing to wire by hand.
+- **Measured resource usage.** Each job's run time, CPU and memory are recorded in its gwf log. Blocks are coloured by real work, and the editor suggests better `cores`, `memory` and `walltime`. See [Resource usage](resources.qmd).
+- **Self-contained output.** The generated `workflow.py` runs with plain gwf, so gwf-builder is not needed on the cluster.
+- **No web dependencies.** It needs only the Python standard library and plain JavaScript, so it works offline and through an SSH tunnel.
+
+## Quick start
+
+```bash
+conda install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
+gwf-builder edit workflow.py      # build, then Save
+gwf -f workflow.py status         # it's a normal gwf workflow
+gwf-builder view workflow.py      # live graph in the browser
+gwf-builder pdf workflow.py       # workflow.pdf
+```
+
+Continue with [Installation](install.qmd) and the [Tutorial](tutorial.qmd).

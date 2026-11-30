@@ -1,0 +1,36 @@
+{% set version = "0.1.0" %}
+
+package:
+  name: gwf-builder
+  version: {{ version }}
+
+source:
+  path: ..
+
+build:
+  noarch: python
+  number: 0
+  script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+  entry_points:
+    - gwf-builder = gwf_builder.cli:main
+
+requirements:
+  host:
+    - python >=3.9
+    - pip
+    - setuptools >=64
+  run:
+    - python >=3.9
+    - gwf >=2
+    - python-graphviz   # brings the Graphviz `dot` binary
+
+test:
+  imports:
+    - gwf_builder
+  commands:
+    - gwf-builder --help
+
+about:
+  summary: Build gwf workflows from movable, parameterized blocks in the browser; render them as PDF or a live view.
+  license: MIT
+  license_file: LICENSE

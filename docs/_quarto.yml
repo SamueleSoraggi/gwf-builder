@@ -1,0 +1,39 @@
+project:
+  type: website
+  output-dir: _site
+  resources:
+    - images/branching.pdf
+
+website:
+  title: "gwf-builder"
+  description: "Build gwf workflows from movable, parameterized blocks in the browser."
+  repo-url: https://github.com/YOUR-GITHUB-USER/gwf-builder
+  repo-actions: [edit, issue]
+  page-navigation: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - install.qmd
+      - tutorial.qmd
+      - text: Guide
+        menu:
+          - editor.qmd
+          - templates.qmd
+          - visualize.qmd
+          - resources.qmd
+      - examples.qmd
+      - reference.qmd
+    right:
+      - icon: github
+        href: https://github.com/YOUR-GITHUB-USER/gwf-builder
+        aria-label: GitHub repository
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    toc: true
+    code-copy: true
+    lightbox: true
