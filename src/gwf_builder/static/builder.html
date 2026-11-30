@@ -109,7 +109,7 @@ def bwa_map(ref, r1, r2, bam, threads=8):
   measure: `<p>When on, each job's command runs inside a small Python wrapper. The wrapper adds one line to the job's gwf log (<code>.gwf/logs/…/&lt;job&gt;.stderr</code>) with the wall time, CPU time and peak memory:</p>
 <pre>GWF-BUILDER-USAGE {"exit": 0, "elapsed": 812.4,
   "cpu": 3120.9, "maxrss_kb": 5242880}</pre>
-<p>The editor and <code>gwf-builder view</code> read these lines from finished jobs. They use them to colour targets by real run time and to show <b>Measured usage</b> with suggested cores, memory and walltime on each target. The wrapper uses the same Python that gwf uses to run jobs, so it works on any backend (local, Slurm, …).</p>
+<p>The editor and <code>gwf builder view</code> read these lines from finished jobs. They use them to colour targets by real run time and to show <b>Measured usage</b> with suggested cores, memory and walltime on each target. The wrapper uses the same Python that gwf uses to run jobs, so it works on any backend (local, Slurm, …).</p>
 <p>Turn it off to get the plain commands in <code>workflow.py</code>.</p>`,
   name: `<p>A unique name made of letters, digits and <code>_</code>, e.g. <code>align</code>. The parallel jobs are named <code>align_0</code>, <code>align_1</code>, …, so a name may not end in <code>_&lt;number&gt;</code>.</p>`,
   params: `<p>One job is created for <b>every combination</b> of these values, one <code>name = values</code> per line. Use the name as <code>{name}</code> in the fields below. Leave this empty for a single job.</p>

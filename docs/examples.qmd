@@ -2,7 +2,7 @@
 title: "Examples"
 ---
 
-All examples are in the [`examples/`](https://github.com/YOUR-GITHUB-USER/gwf-builder/tree/main/examples) folder. Open any of them with `gwf-builder edit` or `gwf-builder view`.
+All examples are in the [`examples/`](https://github.com/YOUR-GITHUB-USER/gwf-builder/tree/main/examples) folder. Open any of them with `gwf builder edit` or `gwf builder view` from its folder.
 
 ## Linear variant calling: `examples/workflow.py`
 
@@ -10,7 +10,7 @@ All examples are in the [`examples/`](https://github.com/YOUR-GITHUB-USER/gwf-bu
 It shows parallelization over two parameters and a gather step.
 
 ```bash
-cd examples && gwf-builder edit workflow.py
+cd examples && gwf builder edit
 ```
 
 ## Branching pipeline: `examples/branching/`
@@ -43,7 +43,7 @@ Three targets that need only Python and awk. Use it to try running workflows and
 cd examples/local-run
 gwf -b local workers -n 4 &
 gwf -b local run
-gwf-builder edit workflow.py     # click "summarize" → Measured usage
+gwf builder edit                 # click "summarize" → Measured usage
 ```
 
 ![](images/viewer-local-run.png)

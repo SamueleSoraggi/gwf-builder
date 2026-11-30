@@ -15,10 +15,12 @@ It runs with gwf's local backend, so you don't need a cluster:
 ```bash
 mkdir gc-demo && cd gc-demo
 printf 'A\nB\nC\nD\nE\nF\n' > samples.txt
-gwf-builder edit workflow.py
+gwf builder edit
 ```
 
-The editor opens in your browser with an empty canvas and the **Workflow settings** panel.
+gwf finds no workflow here, so it offers to create one: answer `y` and choose the `local` backend.
+The editor then opens in your browser with gwf's `ExampleTarget` and the **Workflow settings** panel.
+Click `ExampleTarget` and press **Delete target** to start from an empty canvas.
 
 ## 2. Globals
 
@@ -87,7 +89,7 @@ cat summary.txt
 ## 7. Look at the result
 
 ```bash
-gwf-builder view workflow.py
+gwf builder view
 ```
 
 ![The live viewer after the run: colours show measured run time.](images/viewer-local-run.png)

@@ -9,7 +9,7 @@ conda install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
 pixi global install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
 ```
 
-gwf ≥ 2 is not on PyPI, so for pip see the [installation docs](https://YOUR-GITHUB-USER.github.io/gwf-builder/install.html).
+gwf ≥ 3 is not on PyPI, so for pip see the [installation docs](https://YOUR-GITHUB-USER.github.io/gwf-builder/install.html).
 **Documentation with tutorial and screenshots:** <https://YOUR-GITHUB-USER.github.io/gwf-builder/>
 (source in [docs/](docs/); regenerate the images with `docs/screenshots/make_screenshots.sh`).
 
@@ -17,12 +17,16 @@ gwf ≥ 2 is not on PyPI, so for pip see the [installation docs](https://YOUR-GI
 
 | Command | What it does |
 | --- | --- |
-| `gwf-builder edit [workflow.py]` | Target editor in the browser. Saving writes a normal gwf `workflow.py`. |
-| `gwf-builder view [workflow.py] [--expand]` | Live graph of **any** gwf workflow file. It reloads when the file changes. |
-| `gwf-builder pdf [workflow.py] [-o out.pdf] [--expand]` | Write the workflow graph as a PDF. |
+| `gwf builder edit` | Target editor in the browser. Saving writes a normal gwf `workflow.py`. |
+| `gwf builder view [--expand]` | Live graph of **any** gwf workflow file. It reloads when the file changes. |
+| `gwf builder pdf [-o out.pdf] [--expand]` | Write the workflow graph as a PDF. |
 
 Parallel jobs named `<name>_<index>` (as made by gwf-builder and `gwf.map`) are drawn as one node with a job
 count. Use `--expand` to draw one node per job.
+
+`builder` is a gwf subcommand, like `gwf run` and `gwf status` (it needs gwf ≥ 3). It works on the workflow
+file gwf uses: `workflow.py`, or another one with `gwf -f other.py builder edit`. In a folder without a
+workflow, gwf first offers to create one.
 
 Targets are coloured from white to red by how much **work** they are, on a log scale:
 

@@ -1,4 +1,4 @@
-{% set version = "0.1.0" %}
+{% set version = "0.1.1" %}
 
 package:
   name: gwf-builder
@@ -11,8 +11,6 @@ build:
   noarch: python
   number: 0
   script: {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
-  entry_points:
-    - gwf-builder = gwf_builder.cli:main
 
 requirements:
   host:
@@ -21,14 +19,14 @@ requirements:
     - setuptools >=64
   run:
     - python >=3.9
-    - gwf >=2
+    - gwf >=3
     - python-graphviz   # brings the Graphviz `dot` binary
 
 test:
   imports:
     - gwf_builder
   commands:
-    - gwf-builder --help
+    - gwf --help | grep builder   # registered as a gwf subcommand
 
 about:
   summary: Build gwf workflows from movable, parameterized targets in the browser; render them as PDF or a live view.

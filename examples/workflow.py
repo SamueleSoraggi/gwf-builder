@@ -1,6 +1,6 @@
 """gwf workflow made with gwf-builder.
 
-Run it with gwf as usual. Edit it in the browser with `gwf-builder edit workflow.py`, or by hand:
+Run it with gwf as usual. Edit it in the browser with `gwf builder edit`, or by hand:
 the editor reads this file back as long as each target keeps the shape written here and
 starts with its `# Target:` comment.
 """

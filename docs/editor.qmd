@@ -3,10 +3,11 @@ title: "The target editor"
 ---
 
 ```bash
-gwf-builder edit [workflow.py] [--port 8765] [--no-browser]
+gwf builder edit [--port 8765] [--no-browser]
+gwf -f other.py builder edit      # another workflow file
 ```
 
-The editor opens `workflow.py`, or starts empty if the file doesn't exist yet. **Save** (Ctrl/Cmd+S) writes the file and then updates the job counts, arrows and colours.
+The editor opens the workflow file gwf uses, `workflow.py` by default. In a folder without one, gwf first offers to create it (`gwf init`), and the editor opens gwf's example target. **Save** (Ctrl/Cmd+S) writes the file and then updates the job counts, arrows and colours.
 
 ::: {.column-page}
 ![](images/editor-overview.png)
@@ -121,7 +122,7 @@ bcftools merge -Oz -o {' '.join(outputs)} {' '.join(inputs)}
 The editor reads the file back by parsing this code with Python's `ast` module, without running it.
 You can edit the file by hand (change a command, add an option, even add a target), as long as each target keeps this shape and starts with its `# Target:` comment.
 If the editor can't read something, it names the line.
-`gwf-builder view` and `gwf-builder pdf` work on any gwf workflow, whatever its shape.
+`gwf builder view` and `gwf builder pdf` work on any gwf workflow, whatever its shape.
 
 ::: {.callout-warning}
 The editor **rewrites the whole file** on every save. Comments and code that don't fit the shape above are lost.

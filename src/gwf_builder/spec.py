@@ -28,7 +28,7 @@ STD_IMPORTS = {"gwf", "gwf.executors", "gwf_builder", "itertools", "pathlib"}
 
 DOCSTRING = '''"""gwf workflow made with gwf-builder.
 
-Run it with gwf as usual. Edit it in the browser with `gwf-builder edit {name}`, or by hand:
+Run it with gwf as usual. Edit it in the browser with `{command}`, or by hand:
 the editor reads this file back as long as each target keeps the shape written here and
 starts with its `# Target:` comment.
 """'''
@@ -281,7 +281,7 @@ def render(spec, name="workflow.py"):
         used = [fn for fn, file in funcs.items() if file == f]
         templates.append(f"from {module} import {', '.join(used)}" if used else f"import {module}")
 
-    out = [DOCSTRING.format(name=name), "\n".join(imports), "\n".join(gwf_imports), "\n".join(templates)]
+    out = [DOCSTRING.format(command="gwf builder edit" if name == "workflow.py" else f"gwf -f {name} builder edit"), "\n".join(imports), "\n".join(gwf_imports), "\n".join(templates)]
     out = ["\n".join(p for p in out[:2] if p)] + out[2:]  # docstring and stdlib imports together
     out = "\n\n".join(p for p in out if p) + "\n"
     out += "\n\n"
@@ -312,7 +312,7 @@ def write_spec(path, spec):
 
 def _err(node, message):
     return ValueError(f"line {getattr(node, 'lineno', '?')}: {message} "
-                      "(gwf-builder edits only the shape it writes; `gwf-builder view` shows any workflow)")
+                      "(gwf-builder edits only the shape it writes; `gwf builder view` shows any workflow)")
 
 
 def _placeholder(node, rename):
@@ -467,6 +467,12 @@ def _read_block(stmts, funcs):
     return block
 
 
+def _is_target_call(node):
+    value = node.value if isinstance(node, ast.Expr) else None
+    value = value.left if isinstance(value, ast.BinOp) else value
+    return isinstance(value, ast.Call) and getattr(value.func, "attr", None) in ("target", "target_from_template")
+
+
 def parse(source):
     """The spec of a workflow file written by gwf-builder (old SPEC files included)."""
     tree = ast.parse(source)
@@ -482,10 +488,13 @@ def parse(source):
     sections = [[] for _ in markers]
     spec = {"globals": {}, "templates": [], "measure": False, "blocks": []}
     funcs = {}
+    loose = []  # gwf.target(...) lines without a # Target: comment, e.g. from `gwf init`
     for node in tree.body:
         index = sum(line < node.lineno for line, _ in markers) - 1
         if index >= 0:
             sections[index].append(node)
+        elif _is_target_call(node):
+            loose.append([node])
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
             continue  # docstring
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -509,6 +518,7 @@ def parse(source):
                 spec["globals"][name] = _read_values(node.value, is_global=True)
         else:
             raise _err(node, "unexpected statement before the first # Target: comment")
+    spec["blocks"] += [_read_block(nodes, funcs) for nodes in loose]
     for (_, pos), nodes in zip(markers, sections):
         if nodes:
             block = _read_block(nodes, funcs)
@@ -526,4 +536,4 @@ def read_spec(path):
         return parse(path.read_text())
     except (KeyError, IndexError, AttributeError, TypeError) as e:
         raise ValueError(f"{path} does not have the shape gwf-builder writes ({type(e).__name__}: {e}); "
-                         "use `gwf-builder view` to look at it") from e
+                         "use `gwf builder view` to look at it") from e

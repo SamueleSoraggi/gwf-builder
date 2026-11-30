@@ -8,11 +8,11 @@ They run the file in a separate Python process, find the `gwf` `Workflow` object
 ## Live view
 
 ```bash
-gwf-builder view [workflow.py] [--port 8766] [--no-browser] [--expand]
+gwf builder view [--port 8766] [--no-browser] [--expand]
 ```
 
 The page re-reads the workflow every time it loads, and reloads itself within a second when the file changes.
-Edit `workflow.py` in your editor, or save from `gwf-builder edit`, and the graph follows.
+Edit `workflow.py` in your editor, or save from `gwf builder edit`, and the graph follows.
 
 ![The branching example. No jobs have run yet, so colours show the number of parallel jobs.](images/viewer-branching.png)
 
@@ -22,17 +22,17 @@ Jobs named `<name>_<index>` (from gwf-builder targets and from `gwf.map`) are dr
 
 `--expand` draws every job:
 
-![`gwf-builder view --expand` on the local-run example after a run.](images/viewer-expanded.png)
+![`gwf builder view --expand` on the local-run example after a run.](images/viewer-expanded.png)
 
 ## PDF
 
 ```bash
-gwf-builder pdf [workflow.py] [-o workflow.pdf] [--expand]
+gwf builder pdf [-o workflow.pdf] [--expand]
 ```
 
 The result looks like this ([download the PDF](images/branching.pdf)):
 
-![`gwf-builder pdf examples/branching/workflow.py`](images/pdf-branching.png)
+![`gwf builder pdf` in `examples/branching`](images/pdf-branching.png)
 
 ## Colours
 

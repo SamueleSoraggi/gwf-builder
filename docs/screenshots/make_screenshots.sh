@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Regenerate the documentation images in docs/images.
-# Needs: gwf-builder installed, Node >= 22 and Chrome (CHROME=/path/to/chrome if not on macOS).
+# Needs: gwf-builder installed (the `gwf builder` subcommand), Node >= 22 and Chrome (CHROME=/path/to/chrome if not on macOS).
 # Runs examples/local-run with gwf's local backend so the "measured usage" images show real data.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -18,7 +18,7 @@ gwf -b local run >/dev/null
 while gwf -b local status 2>&1 | grep -qiE "submitted|running"; do sleep 0.5; done
 
 # 2. Start editors and viewers on fixed ports.
-start() { (cd "$1" && shift && exec gwf-builder "$@" --no-browser) >/dev/null 2>&1 & pids+=($!); }
+start() { (cd "$1" && shift && exec gwf builder "$@" --no-browser) >/dev/null 2>&1 & pids+=($!); }
 start "$root/examples/branching" edit workflow.py --port 18801
 start "$root/examples/local-run" edit workflow.py --port 18802
 start "$root/examples/branching" view workflow.py --port 18803
@@ -32,5 +32,5 @@ ROOT="$root" node "$root/docs/screenshots/shoot.mjs" "$out" \
 
 # 4. The PDF command, rendered to PNG for the web page (same graph as the PDF).
 cd "$root/examples/branching"
-gwf-builder pdf workflow.py -o "$out/branching.pdf"
+gwf builder pdf -o "$out/branching.pdf"
 python -c "from gwf_builder.graph import load_targets, to_dot; to_dot(load_targets('workflow.py'), title='workflow.py').render(outfile='$out/pdf-branching.png', format='png', cleanup=True)"

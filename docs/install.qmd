@@ -6,7 +6,7 @@ gwf-builder needs Python ≥ 3.9, [gwf](https://gwf.app) ≥ 2 and [Graphviz](ht
 The conda and pixi packages bring all three.
 
 ::: {.callout-note}
-gwf ≥ 2 is published on the [`gwforg`](https://anaconda.org/gwforg/gwf) conda channel, not on PyPI (PyPI only has gwf 1.x).
+gwf-builder needs gwf ≥ 3, which is published on the [`gwforg`](https://anaconda.org/gwforg/gwf) conda channel, not on PyPI (PyPI only has gwf 1.x).
 That is why conda or pixi is the easiest way to install gwf-builder.
 :::
 
@@ -32,7 +32,7 @@ pixi init my-analysis && cd my-analysis
 pixi workspace channel add gwforg samuele.soraggi
 pixi workspace platform add linux-64     # if you also run it on a Linux cluster
 pixi add gwf-builder
-pixi run gwf-builder edit workflow.py
+pixi run gwf builder edit
 ```
 
 The resulting `pixi.toml` contains:
@@ -53,10 +53,10 @@ pixi global install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
 
 ## pip
 
-pip cannot get gwf ≥ 2 from PyPI, so install gwf and Graphviz first and then gwf-builder:
+pip cannot get gwf ≥ 3 from PyPI, so install gwf and Graphviz first and then gwf-builder:
 
 ```bash
-# 1. gwf >= 2 from its repository (or from the gwforg conda channel)
+# 1. gwf >= 3 from its repository (or from the gwforg conda channel)
 pip install "gwf @ git+https://github.com/gwforg/gwf"
 # 2. the Graphviz `dot` program, e.g.
 brew install graphviz            # macOS
@@ -79,7 +79,7 @@ pytest
 ## Check the installation
 
 ```bash
-gwf-builder --version
+gwf --help | grep builder     # gwf lists the builder subcommand
 dot -V
 ```
 
@@ -89,10 +89,10 @@ The editor and the viewer only listen on `127.0.0.1`, so nobody else on the clus
 
 ```bash
 # on the cluster
-gwf-builder edit workflow.py --no-browser --port 8765
+gwf builder edit --no-browser --port 8765
 # on your laptop
 ssh -L 8765:localhost:8765 user@cluster
 # then open http://localhost:8765 in your browser
 ```
 
-If the port is taken, gwf-builder picks a free one and prints it.
+If the port is taken, the editor picks a free one and prints it.

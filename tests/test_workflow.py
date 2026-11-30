@@ -152,3 +152,21 @@ def test_file_is_plain_gwf_code_that_reads_back_after_hand_edits(tmp_path):
     wf.write_text("from gwf import Workflow\ngwf = Workflow()\nprint('hi')\n")
     with pytest.raises(ValueError, match="line 3"):
         read_spec(wf)
+
+
+def test_gwf_builder_runs_as_a_gwf_subcommand(tmp_path, monkeypatch):
+    from click.testing import CliRunner
+    from gwf.cli import WORKFLOW_TEMPLATE, main
+
+    # the file `gwf init` writes opens in the editor too: its target has no # Target: comment
+    (tmp_path / "templates.py").write_text("")
+    (tmp_path / "workflow.py").write_text(WORKFLOW_TEMPLATE)
+    (t,) = read_spec(tmp_path / "workflow.py")["blocks"]
+    assert t["name"] == "ExampleTarget" and t["command"] == "echo hello world with gwf"
+
+    write_spec(tmp_path / "other.py", SPEC)
+    (tmp_path / "samples.txt").write_text("A\n")
+    monkeypatch.chdir(tmp_path)
+    result = CliRunner().invoke(main, ["-f", "other.py", "builder", "pdf"])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "other.pdf").read_bytes().startswith(b"%PDF")

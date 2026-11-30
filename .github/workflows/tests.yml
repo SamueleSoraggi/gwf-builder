@@ -21,11 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # gwf >= 2 is only on the gwforg conda channel, not on PyPI.
+      # gwf >= 3 is only on the gwforg conda channel, not on PyPI.
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: test
-          create-args: python=${{ matrix.python }} gwf python-graphviz pytest
+          create-args: python=${{ matrix.python }} "gwf>=3" python-graphviz pytest
           condarc: |
             channels:
               - conda-forge
@@ -39,9 +39,11 @@ jobs:
 
       - name: Command line smoke test
         run: |
-          gwf-builder --version
-          gwf-builder pdf examples/branching/workflow.py -o "$RUNNER_TEMP/branching.pdf"
+          gwf --help | grep builder
+          (cd examples/branching && gwf builder --version && gwf builder pdf -o "$RUNNER_TEMP/branching.pdf")
+          gwf -f examples/branching/workflow.py builder pdf -o "$RUNNER_TEMP/branching-f.pdf"
           head -c 4 "$RUNNER_TEMP/branching.pdf" | grep -q '%PDF'
+          head -c 4 "$RUNNER_TEMP/branching-f.pdf" | grep -q '%PDF'
 
       # Runs a real workflow with gwf's local backend and checks that the
       # usage wrapper wrote measurements into the gwf logs on this OS.

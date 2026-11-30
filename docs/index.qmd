@@ -11,9 +11,9 @@ subtitle: "Build [gwf](https://gwf.app) workflows from movable targets in your b
 
 | Command | What it does |
 | --- | --- |
-| `gwf-builder edit workflow.py` | A target editor in the browser. Each target is a step of the workflow. Targets can be dragged around and **parallelized** over samples, chromosomes, files, … The editor saves a normal gwf `workflow.py`. |
-| `gwf-builder view workflow.py` | A **live graph** of *any* gwf workflow, which reloads when the file changes. |
-| `gwf-builder pdf workflow.py` | Writes the same graph as a **PDF**. |
+| `gwf builder edit` | A target editor in the browser. Each target is a step of the workflow. Targets can be dragged around and **parallelized** over samples, chromosomes, files, … The editor saves a normal gwf `workflow.py`. |
+| `gwf builder view` | A **live graph** of *any* gwf workflow, which reloads when the file changes. |
+| `gwf builder pdf` | Writes the same graph as a **PDF**. |
 
 ## Features
 
@@ -31,10 +31,10 @@ subtitle: "Build [gwf](https://gwf.app) workflows from movable targets in your b
 
 ```bash
 conda install -c samuele.soraggi -c gwforg -c conda-forge gwf-builder
-gwf-builder edit workflow.py      # build, then Save
-gwf -f workflow.py status         # it's a normal gwf workflow
-gwf-builder view workflow.py      # live graph in the browser
-gwf-builder pdf workflow.py       # workflow.pdf
+gwf builder edit                  # build, then Save
+gwf status                        # it's a normal gwf workflow
+gwf builder view                  # live graph in the browser
+gwf builder pdf                   # workflow.pdf
 ```
 
 Continue with [Installation](install.qmd) and the [Tutorial](tutorial.qmd).

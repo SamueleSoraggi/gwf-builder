@@ -54,17 +54,16 @@ def read_usage(root, name):
     """Usage line written by a finished, successful gwf-builder job, or None."""
     digest = hashlib.sha256(name.encode()).hexdigest()
     logs = Path(root, ".gwf", "logs")
-    # gwf 3 hashes log paths; gwf 2 keeps them flat.
-    for path in (logs / digest[0] / digest[1] / f"{name}.stderr", logs / f"{name}.stderr"):
-        if path.exists():
-            with open(path, "rb") as f:
-                f.seek(max(0, path.stat().st_size - 4096))  # the tag is on the last line
-                tail = f.read().decode(errors="replace")
-            for line in reversed(tail.splitlines()):
-                if line.startswith(USAGE_TAG):
-                    usage = json.loads(line[len(USAGE_TAG):])
-                    return usage if usage.get("exit") == 0 else None
-            return None
+    path = logs / digest[0] / digest[1] / f"{name}.stderr"  # gwf 3 log layout
+    if not path.exists():
+        return None
+    with open(path, "rb") as f:
+        f.seek(max(0, path.stat().st_size - 4096))  # the tag is on the last line
+        tail = f.read().decode(errors="replace")
+    for line in reversed(tail.splitlines()):
+        if line.startswith(USAGE_TAG):
+            usage = json.loads(line[len(USAGE_TAG):])
+            return usage if usage.get("exit") == 0 else None
     return None
 
 

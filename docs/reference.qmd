@@ -5,20 +5,23 @@ title: "Reference"
 ## Command line
 
 ```
-usage: gwf-builder [-h] [--version] {edit,view,pdf} ...
+usage: gwf builder [-h] [--version] {edit,view,pdf} ...
 
-    edit           open the target editor in the browser (creates the file on first save)
+    edit           open the target editor in the browser
     view           live graph of any gwf workflow file, refreshed when the file changes
     pdf            write the workflow graph as a PDF
 ```
 
 | Command | Options |
 | --- | --- |
-| `gwf-builder edit [workflow]` | `--port PORT` (default 8765), `--no-browser` |
-| `gwf-builder view [workflow]` | `--port PORT` (default 8766), `--no-browser`, `--expand` (one node per job) |
-| `gwf-builder pdf [workflow]` | `-o/--output FILE` (default `<workflow>.pdf`), `--expand` |
+| `gwf builder edit` | `--port PORT` (default 8765), `--no-browser` |
+| `gwf builder view` | `--port PORT` (default 8766), `--no-browser`, `--expand` (one node per job) |
+| `gwf builder pdf` | `-o/--output FILE` (default `<workflow>.pdf`), `--expand` |
 
-`workflow` defaults to `workflow.py`. If the port is busy, a free one is chosen and printed.
+The workflow file is the one gwf uses: `workflow.py` in the current or a parent folder, or the file given to gwf with `-f` (`gwf -f other.py builder pdf`). If the port is busy, a free one is chosen and printed.
+
+If there is no workflow file, gwf first offers to create one with its `gwf init` skeleton, which the editor can open.
+`builder` is registered as a gwf plugin when gwf-builder is installed; `gwf --help` lists it. It needs gwf ≥ 3.
 
 ## Value syntax
 
@@ -62,4 +65,4 @@ A parameter can't share its name with a global.
 GWF-BUILDER-USAGE {"exit": 0, "elapsed": <seconds>, "cpu": <user+system seconds>, "maxrss_kb": <peak KB>}
 ```
 
-It is appended to `.gwf/logs/<h>/<h>/<job>.stderr` (gwf 3) or `.gwf/logs/<job>.stderr` (gwf 2), and read back from the last 4 KB of the file.
+It is appended to the job's gwf log, `.gwf/logs/<h>/<h>/<job>.stderr`, and read back from the last 4 KB of the file.
