@@ -2,7 +2,7 @@
 title: "Installation"
 ---
 
-gwf-builder needs Python ≥ 3.9, [gwf](https://gwf.app) ≥ 2 and [Graphviz](https://graphviz.org) (the `dot` program, for the PDF and the live view).
+gwf-builder needs Python ≥ 3.11, [gwf](https://gwf.app) ≥ 3 and [Graphviz](https://graphviz.org) (the `dot` program, for the PDF and the live view).
 The conda and pixi packages bring all three.
 
 ::: {.callout-note}
