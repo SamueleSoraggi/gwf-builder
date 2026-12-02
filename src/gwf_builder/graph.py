@@ -90,6 +90,15 @@ def slurm_usage(root):
             for name, job_id in tracked.items() if (j := jobs.get(job_id)) and j["state"] == "COMPLETED"}
 
 
+def executor_text(e):
+    """gwf executor as the editor writes environments (conda:ENV, singularity:IMAGE, ...); "" for plain bash."""
+    kind = type(e).__name__.lower()
+    if e is None or kind == "bash":
+        return ""
+    project = getattr(e, "project", None)
+    return f"{kind}:{getattr(e, 'env', None) or getattr(e, 'image', '')}" + (f"@{project}" if project else "")
+
+
 def memory_kb(text):
     m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([kmgt]?)b?\s*", str(text), re.I)
     if not m:
@@ -165,6 +174,7 @@ def block_stats(targets):
         used = [t["usage"] for t in ts if t.get("usage")]
         per_job = statistics.mean(u["elapsed"] for u in used) if used else typical
         stats[name] = {"jobs": len(ts), "work": per_job * len(ts), "measured_run": bool(measured),
+                       "executor": ts[0].get("executor", ""),
                        "usage": _summary(used, ts[0]["options"]) if used else None}
     logs = {n: math.log1p(s["work"]) for n, s in stats.items()}
     lo, hi = min(logs.values(), default=0), max(logs.values(), default=0)
@@ -181,7 +191,7 @@ def heat_color(h):
 def legend(stats):
     if any(s["measured_run"] for s in stats.values()):
         return "fill: white -> red = more total run time (measured from gwf logs or Slurm)"
-    return "fill: white -> red = more parallel jobs (no gwf logs with usage yet)"
+    return "fill: white -> red = more parallel jobs (nothing measured yet)"
 
 
 def to_dot(targets, collapse=True, title=None):
@@ -196,6 +206,8 @@ def to_dot(targets, collapse=True, title=None):
         if collapse and s["usage"]:
             t = human_time(s['usage']['elapsed']['median'])
             text += f"\n{t if t == '<1s' else '~' + t} per job"
+        if collapse and s["executor"]:
+            text += f"\n{s['executor']}"
         dot.node(name, text, fillcolor=heat_color(s["heat"]))
     for a, b in sorted(edges):
         dot.edge(a, b)
@@ -214,6 +226,7 @@ def _dump(path):
     slurm = slurm_usage(wf.working_dir)
     json.dump([{"name": t.name, "inputs": [str(p) for p in t.inputs], "outputs": [str(p) for p in t.outputs],
                 "working_dir": str(t.working_dir), "options": t.options, "spec": t.spec,
+                "executor": executor_text(t.executor),
                 "usage": read_usage(wf.working_dir, t.name) or slurm.get(t.name)}
                for t in wf.targets.values()], sys.stdout, default=str)
 

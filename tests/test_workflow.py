@@ -44,8 +44,10 @@ def test_roundtrip_expand_and_render(tmp_path):
 def test_template_blocks(tmp_path):
     (tmp_path / "tpl.py").write_text(
         "from gwf import AnonymousTarget\n"
+        "from gwf.executors import Singularity\n"
         "def merge(bams, out, threads=2, level='fast'):\n"
-        "    return AnonymousTarget(inputs=bams, outputs=[out], options={'cores': threads}, spec=f'{level} {threads}')\n")
+        "    return AnonymousTarget(inputs=bams, outputs=[out], options={'cores': threads}, spec=f'{level} {threads}',\n"
+        "                           executor=Singularity('./samtools.sif'))\n")
     wf = tmp_path / "workflow.py"
     write_spec(wf, {"measure": False, "globals": {"samples": "A,B"}, "templates": ["tpl.py"], "blocks": [
         {"name": "m", "template": "tpl.py:merge", "options": {"memory": "2g"},
@@ -53,6 +55,7 @@ def test_template_blocks(tmp_path):
     (t,) = load_targets(wf)
     assert t["inputs"] == ["bam/A.bam", "bam/B.bam"] and t["outputs"] == ["all.bam"]
     assert t["spec"] == "fast 4" and t["options"]["cores"] == 4 and t["options"]["memory"] == "2g"
+    assert t["executor"] == "singularity:./samtools.sif"  # set by the template, not in workflow.py
 
     from gwf_builder.graph import load_templates
     (fn,) = load_templates(tmp_path, ["tpl.py"])["tpl.py"]["functions"]
