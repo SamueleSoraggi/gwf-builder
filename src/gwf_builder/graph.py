@@ -67,6 +67,29 @@ def read_usage(root, name):
     return None
 
 
+def slurm_usage(root):
+    """{target: usage} of completed Slurm jobs, from the job ids gwf tracks and Slurm's `sacct`.
+
+    Needs nothing in the workflow file. Empty when gwf never submitted to Slurm or sacct is missing.
+    """
+    try:
+        tracked = json.loads(Path(root, ".gwf", "slurm-backend-tracked.json").read_text())
+        out = subprocess.run(["sacct", "--jobs", ",".join(tracked.values()), "--parsable2", "--noheader",
+                              "--format=JobID,State,Elapsed,TotalCPU,MaxRSS"],
+                             capture_output=True, text=True, timeout=60, check=True).stdout
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {}
+    jobs = {}
+    for line in out.splitlines():
+        job_id, state, elapsed, cpu, rss = (line.split("|") + [""] * 5)[:5]
+        job = jobs.setdefault(job_id.split(".")[0], {"state": "", "elapsed": 0, "cpu": 0, "rss": 0.0})
+        if "." not in job_id:  # the job itself; its steps (.batch, .extern) only add memory
+            job.update(state=state, elapsed=seconds(elapsed) or 0, cpu=seconds(cpu) or 0)
+        job["rss"] = max(job["rss"], memory_kb(rss or "0k") or 0)
+    return {name: {"exit": 0, "elapsed": j["elapsed"], "cpu": j["cpu"], "maxrss_kb": j["rss"]}
+            for name, job_id in tracked.items() if (j := jobs.get(job_id)) and j["state"] == "COMPLETED"}
+
+
 def memory_kb(text):
     m = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*([kmgt]?)b?\s*", str(text), re.I)
     if not m:
@@ -157,7 +180,7 @@ def heat_color(h):
 
 def legend(stats):
     if any(s["measured_run"] for s in stats.values()):
-        return "fill: white -> red = more total run time (measured from gwf logs)"
+        return "fill: white -> red = more total run time (measured from gwf logs or Slurm)"
     return "fill: white -> red = more parallel jobs (no gwf logs with usage yet)"
 
 
@@ -188,9 +211,10 @@ def _dump(path):
         wf = next((v for v in ns.values() if isinstance(v, Workflow)), None)
     if wf is None:
         sys.exit("no gwf Workflow object found in the file")
+    slurm = slurm_usage(wf.working_dir)
     json.dump([{"name": t.name, "inputs": [str(p) for p in t.inputs], "outputs": [str(p) for p in t.outputs],
                 "working_dir": str(t.working_dir), "options": t.options, "spec": t.spec,
-                "usage": read_usage(wf.working_dir, t.name)}
+                "usage": read_usage(wf.working_dir, t.name) or slurm.get(t.name)}
                for t in wf.targets.values()], sys.stdout, default=str)
 
 

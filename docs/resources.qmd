@@ -2,15 +2,17 @@
 title: "Measured resource usage"
 ---
 
-gwf itself does not record how long a job ran or how much memory it used. Workflows made with gwf-builder do.
-Each command runs inside a small wrapper that appends one line to the job's gwf log, `.gwf/logs/…/<job>.stderr`:
+gwf-builder shows how long each finished job ran, its CPU time and its peak memory. Where the numbers come from depends on the gwf backend.
+
+**Slurm.** Nothing to set up, and `workflow.py` is not changed. gwf remembers the Slurm job id of each target in `.gwf/slurm-backend-tracked.json`, and gwf-builder asks Slurm's accounting (`sacct`) for the usage of the completed ones. Jobs that ran before you opened the editor count too. Only the last run of each target is known. With the Slurm backend the editor hides the **Resource usage** checkbox, and saving removes `measured(...)` wrappers from older files.
+
+**Other backends** (e.g. `local`). There is no accounting to ask, so tick **Workflow settings → Resource usage**. Each command then runs inside a small wrapper (`measured(...)` in `workflow.py`) that appends one line to the job's gwf log, `.gwf/logs/…/<job>.stderr`:
 
 ```
 GWF-BUILDER-USAGE {"exit": 0, "elapsed": 3.05, "cpu": 3.03, "maxrss_kb": 316080}
 ```
 
-The wrapper uses the same Python that gwf uses to run jobs, so it works with every backend (local, Slurm, …).
-Turn it off under **Workflow settings → Resource usage** if you want plain commands in `workflow.py`.
+The wrapper uses the same Python that gwf uses to run jobs. Only jobs that run after you tick the box are measured. When a job has both, the wrapper line wins.
 
 ## Recalibrating a target
 

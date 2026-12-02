@@ -53,7 +53,7 @@ If there is no workflow file, gwf first offers to create one with its `gwf init`
 | Job options | keyword arguments: `gwf.target(..., cores=4, memory="8g")` |
 | Environment | `executor=Conda("env")`, `Pixi(env=..., project=...)`, `Apptainer("img.sif", flags=[...])`, `Singularity(...)` |
 | Template target | `template = bwa_map(...)` then `gwf.target_from_template(NAME, template)` |
-| Resource usage on | commands wrapped in `measured(...)` |
+| Resource usage on (non-Slurm backends) | commands wrapped in `measured(...)` |
 
 Job names are `<target>_<index>` for parallel targets and `<target>` for single jobs.
 Global and parameter names can't be Python keywords or names the generated code uses itself (`index`, `inputs`, `outputs`, `template`, `gwf`, ...).

@@ -1,3 +1,5 @@
+import os
+
 from gwf_builder.graph import build_graph, load_targets
 from gwf_builder.server import pdf
 from gwf_builder.spec import read_spec, write_spec
@@ -97,6 +99,37 @@ def test_usage_from_logs_drives_heat_and_suggestions(tmp_path):
     assert block_stats(load_targets(wf))["slow"]["usage"] is None
 
     assert [seconds(x) for x in ("90", "05:30", "02:00:00", "1-02", "1-00:30")] == [5400, 330, 7200, 93600, 88200]
+
+
+def test_usage_from_slurm_accounting(tmp_path, monkeypatch):
+    import json
+    from gwf_builder.graph import block_stats
+
+    wf = tmp_path / "workflow.py"
+    write_spec(wf, {"measure": False, "blocks": [
+        {"name": "job", "params": {"i": "range:1-3"}, "outputs": ["f{i}"], "options": {"memory": "4g"},
+         "command": "touch {outputs}"}]})
+    assert "measured" not in wf.read_text()  # nothing added to the workflow file
+
+    (tmp_path / ".gwf").mkdir()
+    (tmp_path / ".gwf" / "slurm-backend-tracked.json").write_text(
+        json.dumps({"job_0": "101", "job_1": "102", "job_2": "103"}))
+    sacct = tmp_path / "bin" / "sacct"
+    sacct.parent.mkdir()
+    sacct.write_text("#!/bin/sh\ncat <<'EOF'\n"
+                     "101|COMPLETED|00:10:00|00:09:30.500|\n101.batch|COMPLETED|00:10:00|00:09:30.500|2097152K\n"
+                     "101.extern|COMPLETED|00:10:00|00:00:00|1000K\n"
+                     "102|COMPLETED|00:05:00|01:00.000|\n102.batch|COMPLETED|00:05:00|01:00.000|1G\n"
+                     "103|FAILED|00:00:02|00:00.100|\n103.batch|FAILED|00:00:02|00:00.100|500K\nEOF\n")
+    sacct.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{sacct.parent}:{os.environ['PATH']}")
+
+    targets = {t["name"]: t["usage"] for t in load_targets(wf)}
+    assert targets["job_0"] == {"exit": 0, "elapsed": 600, "cpu": 570.5, "maxrss_kb": 2097152}
+    assert targets["job_1"]["maxrss_kb"] == 1024 ** 2
+    assert targets["job_2"] is None  # failed jobs are ignored
+    u = block_stats(list(load_targets(wf)))["job"]["usage"]
+    assert u["measured"] == 2 and u["suggested"]["memory"] == "3g"
 
 
 def test_blocks_without_position_do_not_overlap(tmp_path):

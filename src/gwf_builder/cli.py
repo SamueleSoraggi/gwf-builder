@@ -3,7 +3,7 @@ import argparse
 from . import __version__, server
 
 
-def main(argv=None, prog="gwf builder", workflow="workflow.py"):
+def main(argv=None, prog="gwf builder", workflow="workflow.py", backend=None):
     p = argparse.ArgumentParser(prog=prog, description="Build and visualize gwf workflows.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -26,7 +26,7 @@ def main(argv=None, prog="gwf builder", workflow="workflow.py"):
 
     a = p.parse_args(argv)
     if a.cmd == "edit":
-        server.edit(a.workflow, a.port, not a.no_browser)
+        server.edit(a.workflow, a.port, not a.no_browser, backend)
     elif a.cmd == "view":
         server.view(a.workflow, a.port, not a.no_browser, collapse=not a.expand)
     else:

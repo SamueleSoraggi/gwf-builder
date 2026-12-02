@@ -106,11 +106,12 @@ def bwa_map(ref, r1, r2, bam, threads=8):
         spec=f"bwa mem -t {threads} {ref} {r1} {r2} "
              f"| samtools sort -o {bam}")</pre>
 <p>The same file can be used by many workflows, so templates written once are reused everywhere. The file must be inside the workflow folder, because it is referenced by a relative path.</p>`,
-  measure: `<p>When on, each job's command runs inside a small Python wrapper. The wrapper adds one line to the job's gwf log (<code>.gwf/logs/…/&lt;job&gt;.stderr</code>) with the wall time, CPU time and peak memory:</p>
+  measure: `<p>The editor and <code>gwf builder view</code> use the run time, CPU time and peak memory of finished jobs to colour targets by real run time and to show <b>Measured usage</b> with suggested cores, memory and walltime on each target.</p>
+<p><b>On Slurm</b> (the <code>slurm</code> gwf backend) nothing needs to be set: gwf remembers the Slurm job id of each target, and the usage is read from Slurm's accounting with <code>sacct</code>. <code>workflow.py</code> is not changed, and every completed job is measured, also those that ran before you opened the editor. Only the last run of each target is shown. That is why there is no checkbox here when gwf uses Slurm, and saving removes the <code>measured(…)</code> wrappers of an older file.</p>
+<p><b>On other backends</b> (e.g. <code>local</code>) there is no accounting to ask, so tick the box to measure the jobs yourself. Each command then runs inside a small Python wrapper (<code>measured(…)</code> in <code>workflow.py</code>), which adds one line to the job's gwf log (<code>.gwf/logs/…/&lt;job&gt;.stderr</code>):</p>
 <pre>GWF-BUILDER-USAGE {"exit": 0, "elapsed": 812.4,
   "cpu": 3120.9, "maxrss_kb": 5242880}</pre>
-<p>The editor and <code>gwf builder view</code> read these lines from finished jobs. They use them to colour targets by real run time and to show <b>Measured usage</b> with suggested cores, memory and walltime on each target. The wrapper uses the same Python that gwf uses to run jobs, so it works on any backend (local, Slurm, …).</p>
-<p>Turn it off to get the plain commands in <code>workflow.py</code>.</p>`,
+<p>Only jobs that run after you tick the box are measured. Untick it to get the plain commands back in <code>workflow.py</code>.</p>`,
   name: `<p>A unique name made of letters, digits and <code>_</code>, e.g. <code>align</code>. The parallel jobs are named <code>align_0</code>, <code>align_1</code>, …, so a name may not end in <code>_&lt;number&gt;</code>.</p>`,
   params: `<p>One job is created for <b>every combination</b> of these values, one <code>name = values</code> per line. Use the name as <code>{name}</code> in the fields below. Leave this empty for a single job.</p>
 <pre>sample = A,B,C               literal list
@@ -160,7 +161,7 @@ bwa mem -t 8 {ref} {inputs} \\
 };
 
 const $ = s => document.querySelector(s);
-let spec, info = { counts: {}, edges: [] }, sel = null, dirty = false, pyfiles = [], templates = {};
+let spec, slurm = false, info = { counts: {}, edges: [] }, sel = null, dirty = false, pyfiles = [], templates = {};
 
 const api = (url, opts = {}) => fetch(url, { ...opts, headers: { 'X-GWF-Builder': '1' } });
 const kvText = o => Object.entries(o).map(([k, v]) => `${k} = ${v}`).join('\n');
@@ -190,7 +191,7 @@ async function loadTemplates() {
 
 async function load() {
   const r = await (await api('/api/spec')).json();
-  spec = r.spec; $('#file').textContent = r.file; setInfo(r);
+  spec = r.spec; slurm = r.slurm; $('#file').textContent = r.file; setInfo(r);
   pyfiles = await (await api('/api/pyfiles')).json();
   await loadTemplates();
   draw(); panel();
@@ -288,13 +289,14 @@ function workflowPanel(p) {
     ${field('Globals (name = value)', 'globals', kvText(spec.globals), 'globals')}
     ${field('Default job options (name = value)', 'defaults', kvText(spec.defaults), 'defaults')}
     ${label('Template files', 'templates')}<div class="files">${files}</div>${errs}
-    ${label('Resource usage', 'measure')}<div class="files"><label><input type="checkbox" id="measure" ${spec.measure ? 'checked' : ''}> Record run time, CPU and memory of each job in its gwf log</label></div>
+    ${label('Resource usage', 'measure')}${slurm ? '<div class="hint">Measured by Slurm for every job, nothing to set.</div>'
+      : `<div class="files"><label><input type="checkbox" id="measure" ${spec.measure ? 'checked' : ''}> Record run time, CPU and memory of each job in its gwf log</label></div>`}
     <div class="hint" style="margin-top:16px">Click a target to edit it. Arrows between targets come from matching file names and are updated when you save.</div>`;
   bind('globals', v => spec.globals = textKv(v));
   bind('defaults', v => spec.defaults = textKv(v));
-  $('#measure').onchange = e => { spec.measure = e.target.checked; changed(); };
-  p.querySelectorAll('.files input').forEach(cb => cb.onchange = async () => {
-    spec.templates = [...p.querySelectorAll('.files input:checked')].map(c => c.value);
+  if (!slurm) $('#measure').onchange = e => { spec.measure = e.target.checked; changed(); };
+  p.querySelectorAll('.files input:not(#measure)').forEach(cb => cb.onchange = async () => {
+    spec.templates = [...p.querySelectorAll('.files input:not(#measure):checked')].map(c => c.value);
     changed(); await loadTemplates(); panel();
   });
 }
@@ -371,7 +373,7 @@ function usagePanel(b) {
   const r = u.requested, g = u.suggested, e = u.elapsed;
   return `<div class="row"><button id="usage-toggle" aria-expanded="false" aria-controls="usage">Measured usage (${u.measured}/${st.jobs} jobs)</button></div>
     <div id="usage" class="help" hidden>
-      <p>Measured from the gwf logs of finished jobs. Shown for the hungriest job, so the suggestion fits every job.</p>
+      <p>Measured on finished jobs (Slurm accounting, or the gwf logs). Shown for the hungriest job, so the suggestion fits every job.</p>
       <table class="usage">
         <tr><th></th><th>requested</th><th>used (max)</th><th>suggested</th></tr>
         <tr><td>cores</td><td>${esc(r.cores ?? '–')}</td><td>${u.cores.max.toFixed(2)}${pct(u.peak_share.cores)}</td><td>${g.cores}</td></tr>

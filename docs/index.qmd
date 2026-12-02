@@ -23,7 +23,7 @@ subtitle: "Build [gwf](https://gwf.app) workflows from movable targets in your b
 - **Reusable gwf templates.** Pick functions from your own `templates.py` files as target types. See [Templates](templates.qmd).
 - **Help everywhere.** Every field has a **?** button with an explanation and examples.
 - **Dependencies from file names.** These work exactly like gwf; there is nothing to wire by hand.
-- **Measured resource usage.** Each job's run time, CPU and memory are recorded in its gwf log. Targets are coloured by real work, and the editor suggests better `cores`, `memory` and `walltime`. See [Resource usage](resources.qmd).
+- **Measured resource usage.** Each job's run time, CPU and memory come from Slurm's accounting, or from a small wrapper on other backends. Targets are coloured by real work, and the editor suggests better `cores`, `memory` and `walltime`. See [Resource usage](resources.qmd).
 - **Readable output.** The generated `workflow.py` is plain gwf code: variables, `for` loops and `gwf.target(...)` calls. Install gwf-builder next to gwf on the cluster, because the file imports two small helpers from it.
 - **No web dependencies.** It needs only the Python standard library and plain JavaScript, so it works offline and through an SSH tunnel.
 

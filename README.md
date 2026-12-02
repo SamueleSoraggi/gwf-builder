@@ -36,9 +36,10 @@ Targets are coloured from white to red by how much **work** they are, on a log s
 
 ## Measured resource usage
 
-Workflows made by gwf-builder record each job's wall time, CPU time and peak memory. A small wrapper
-appends one `GWF-BUILDER-USAGE {...}` line to the job's gwf log in `.gwf/logs/`. It works with any backend.
-Turn it off under **Workflow settings → Resource usage**.
+gwf-builder shows each job's wall time, CPU time and peak memory, with nothing added to `workflow.py`
+when gwf runs on Slurm: it reads the job ids gwf tracks in `.gwf/slurm-backend-tracked.json` and asks
+Slurm's `sacct`. On other backends (e.g. `local`), tick **Workflow settings → Resource usage**: a small
+wrapper then appends one `GWF-BUILDER-USAGE {...}` line to the job's gwf log in `.gwf/logs/`.
 
 When a target has finished jobs, its panel shows **Measured usage**: requested vs. used cores, memory and
 walltime, with suggestions (cores rounded up, memory +25%, time +50%). **Apply** copies the suggestions into the

@@ -14,4 +14,4 @@ def builder(ctx, args):
     Run `gwf builder --help` for the subcommands (edit, view, pdf).
     """
     # The workflow file is the one gwf found, so `gwf -f other.py builder edit` works too.
-    main(list(args), prog="gwf builder", workflow=str(ctx.obj.workflow_file))
+    main(list(args), prog="gwf builder", workflow=str(ctx.obj.workflow_file), backend=ctx.obj.backend)

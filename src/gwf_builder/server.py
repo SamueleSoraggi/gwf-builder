@@ -62,7 +62,8 @@ def block_info(path):
         return {"counts": {}, "edges": [], "stats": {}, "legend": "", "error": str(e)}
 
 
-def edit(path, port=8765, open_browser=True):
+def edit(path, port=8765, open_browser=True, backend=None):
+    slurm = backend == "slurm"  # Slurm measures every job itself (sacct), so no wrapper is needed
     path = Path(path).resolve()
     read_spec(path)  # fail early if the file is not a gwf-builder workflow
     page = files("gwf_builder").joinpath("static/builder.html").read_text()
@@ -91,7 +92,7 @@ def edit(path, port=8765, open_browser=True):
                     self.json({"error": str(e)}, 500)
             elif self.path == "/api/spec":
                 info = block_info(path) if path.exists() else {"counts": {}, "edges": [], "stats": {}, "legend": "", "error": None}
-                self.json({"file": str(path), "spec": read_spec(path), **info})
+                self.json({"file": str(path), "spec": read_spec(path), "slurm": slurm, **info})
             else:
                 self.send("not found", "text/plain", 404)
 
@@ -100,6 +101,8 @@ def edit(path, port=8765, open_browser=True):
                 return self.send("not found", "text/plain", 404)
             try:
                 spec = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                if slurm:
+                    spec["measure"] = False
                 write_spec(path, spec)
             except Exception as e:
                 return self.json({"error": f"not saved: {e}"}, 400)
